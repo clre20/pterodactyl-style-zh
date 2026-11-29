@@ -2,7 +2,7 @@ import axios, { AxiosProgressEvent } from 'axios';
 import getFileUploadUrl from '@/api/server/files/getFileUploadUrl';
 import tw from 'twin.macro';
 import { Button } from '@/components/elements/button/index';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ModalMask } from '@/components/elements/Modal';
 import Fade from '@/components/elements/Fade';
 import useEventListener from '@/plugins/useEventListener';
@@ -14,7 +14,7 @@ import Portal from '@/components/elements/Portal';
 import { CloudUploadIcon } from '@heroicons/react/outline';
 import { useSignal } from '@preact/signals-react';
 import { FileObject } from '@/api/server/files/loadDirectory';
-import UploadConflictDialog, { ConflictChoice, UploadConflict } from '@/components/server/files/UploadConflictDialog';
+import FileConflictDialog, { ConflictChoice, ConflictItem } from '@/components/server/files/FileConflictDialog';
 
 import { __ } from '@/i18n';
 function isFileOrDirectory(event: DragEvent): boolean {
@@ -39,6 +39,11 @@ function availableName(name: string, taken: Set<string>): string {
         const candidate = `${base} (${i})${extension}`;
         if (!taken.has(candidate)) return candidate;
     }
+}
+
+interface UploadConflict {
+    file: File;
+    existing: FileObject;
 }
 
 interface PendingUpload {
@@ -145,32 +150,42 @@ export default ({ className }: WithClassname) => {
             });
     };
 
-    const onConflictChoice = (choice: ConflictChoice) => {
+    const onConflictChoices = (choices: Record<string, ConflictChoice>) => {
         if (!pending) return;
 
         const clashing = new Map(pending.conflicts.map((c) => [c.file.name, c.existing]));
         const taken = new Set([...pending.existing.map((f) => f.name), ...pending.files.map((f) => f.name)]);
-        const files = pending.files.map((file) => {
+        const files = pending.files.flatMap((file) => {
             const existing = clashing.get(file.name);
+            const choice = existing ? choices[file.name] : undefined;
+            if (!existing) return [file];
+            if (choice === 'skip') return [];
             // A folder can never be replaced by a file, so those are renamed even when overwriting.
-            if (!existing || (choice === 'overwrite' && existing.isFile)) return file;
+            if (choice === 'overwrite' && existing.isFile) return [file];
 
             const name = availableName(file.name, taken);
             taken.add(name);
 
-            return new File([file], name, { type: file.type, lastModified: file.lastModified });
+            return [new File([file], name, { type: file.type, lastModified: file.lastModified })];
         });
 
         setPending(null);
-        startUpload(files);
+        if (files.length) startUpload(files);
     };
 
-    const exampleName = (() => {
-        if (!pending) return undefined;
-        const taken = new Set([...pending.existing.map((f) => f.name), ...pending.files.map((f) => f.name)]);
-
-        return availableName(pending.conflicts[0].file.name, taken);
-    })();
+    const conflictItems = useMemo<ConflictItem[]>(
+        () =>
+            (pending?.conflicts || []).map(({ file, existing }) => ({
+                key: file.name,
+                name: file.name,
+                isFolder: !existing.isFile,
+                canOverwrite: existing.isFile,
+                size: file.size,
+                existingSize: existing.isFile ? existing.size : undefined,
+            })),
+        [pending]
+    );
+    const others = pending ? pending.files.length - pending.conflicts.length : 0;
 
     return (
         <>
@@ -204,13 +219,22 @@ export default ({ className }: WithClassname) => {
                     </ModalMask>
                 </Fade>
             </Portal>
-            <UploadConflictDialog
+            <FileConflictDialog
                 open={!!pending}
-                conflicts={pending?.conflicts || []}
-                others={pending ? pending.files.length - pending.conflicts.length : 0}
-                example={exampleName}
+                title={__('Files already exist')}
+                description={__('{{count}} of the files you are uploading already exist in this folder.', {
+                    count: conflictItems.length,
+                })}
+                items={conflictItems}
+                note={
+                    others > 0
+                        ? __('The other {{count}} files will be uploaded as usual.', { count: others })
+                        : undefined
+                }
+                cancelLabel={__('Cancel Upload')}
+                confirmLabel={__('Upload')}
                 onCancel={() => setPending(null)}
-                onChoose={onConflictChoice}
+                onConfirm={onConflictChoices}
             />
             <input
                 type={'file'}

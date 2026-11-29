@@ -93,6 +93,9 @@ Route::group([
         Route::post('/write', [Client\Servers\FileController::class, 'write']);
         Route::post('/compress', [Client\Servers\FileController::class, 'compress']);
         Route::post('/decompress', [Client\Servers\FileController::class, 'decompress']);
+        Route::post('/unarchive', [Client\Servers\UnarchiveController::class, 'start']);
+        Route::post('/unarchive/resolve', [Client\Servers\UnarchiveController::class, 'resolve']);
+        Route::post('/unarchive/cancel', [Client\Servers\UnarchiveController::class, 'cancel']);
         Route::post('/delete', [Client\Servers\FileController::class, 'delete']);
         Route::post('/create-folder', [Client\Servers\FileController::class, 'create']);
         Route::post('/chmod', [Client\Servers\FileController::class, 'chmod']);

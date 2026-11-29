@@ -857,6 +857,7 @@
     "Think of a Nest as a category. You can put multiple Eggs in a nest, but consider putting only Eggs that are related to each other in each Nest.": "巢組就像是分類。一個巢組可以放多個蛋，建議每個巢組只放彼此相關的蛋。",
     "This action will attempt to delete the server from both the panel and daemon. If either one reports an error the action will be cancelled.": "此操作會同時從面板與節點刪除伺服器。若任一方回報錯誤，操作將會取消。",
     "This action will attempt to delete the server from both the panel and daemon. If the daemon does not respond, or reports an error the deletion will continue.": "此操作會同時從面板與節點刪除伺服器。即使節點沒有回應或回報錯誤，刪除仍會繼續。",
+    "This archive has too many folders that already exist here to compare them all. Extract it into an empty folder instead.": "這個壓縮檔裡已存在的資料夾太多，無法全部比對。請改為解壓縮到空的資料夾。",
     "This could overwrite server data.": "這可能會覆寫伺服器資料。",
     "This egg now uses the automatic server icon.": "此蛋已改回自動選擇伺服器圖示。",
     "This feature has not been fully tested and may have bugs.": "此功能尚未完整測試，可能會有問題。",

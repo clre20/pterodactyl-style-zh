@@ -1,4 +1,4 @@
-import React, { memo, useRef, useState } from 'react';
+import React, { memo, useMemo, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
     faBoxOpen,
@@ -28,7 +28,8 @@ import DropdownMenu, { menuRowHover } from '@/components/elements/DropdownMenu';
 import styled from 'styled-components/macro';
 import useEventListener from '@/plugins/useEventListener';
 import compressFiles from '@/api/server/files/compressFiles';
-import decompressFiles from '@/api/server/files/decompressFiles';
+import { cancelUnarchive, resolveUnarchive, startUnarchive, UnarchiveResult } from '@/api/server/files/unarchive';
+import FileConflictDialog, { ConflictChoice, ConflictItem } from '@/components/server/files/FileConflictDialog';
 import isEqual from 'react-fast-compare';
 import ChmodFileModal from '@/components/server/files/ChmodFileModal';
 import { Dialog } from '@/components/elements/dialog';
@@ -62,6 +63,7 @@ const FileDropdownMenu = ({ file }: { file: FileObject }) => {
     const [showSpinner, setShowSpinner] = useState(false);
     const [modal, setModal] = useState<ModalType | null>(null);
     const [showConfirmation, setShowConfirmation] = useState(false);
+    const [unarchive, setUnarchive] = useState<UnarchiveResult | null>(null);
 
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const { mutate } = useFileManagerSwr();
@@ -120,15 +122,60 @@ const FileDropdownMenu = ({ file }: { file: FileObject }) => {
             .then(() => setShowSpinner(false));
     };
 
+    // The archive is extracted beside the folder first; clashing files wait there until the user picks.
     const doUnarchive = () => {
         setShowSpinner(true);
         clearFlashes('files');
 
-        decompressFiles(uuid, directory, file.name)
-            .then(() => mutate())
+        startUnarchive(uuid, directory, file.name)
+            .then((result) => {
+                if (result.token) {
+                    setUnarchive(result);
+                } else {
+                    mutate();
+                }
+            })
             .catch((error) => clearAndAddHttpError({ key: 'files', error }))
             .then(() => setShowSpinner(false));
     };
+
+    const onUnarchiveChoices = (choices: Record<string, ConflictChoice>) => {
+        if (!unarchive?.token) return;
+
+        const { token } = unarchive;
+        setUnarchive(null);
+        setShowSpinner(true);
+
+        resolveUnarchive(uuid, directory, file.name, token, choices)
+            .then(() => mutate())
+            .catch((error) => {
+                mutate();
+                clearAndAddHttpError({ key: 'files', error });
+            })
+            .then(() => setShowSpinner(false));
+    };
+
+    const onUnarchiveCancel = () => {
+        if (unarchive?.token) {
+            cancelUnarchive(uuid, directory, unarchive.token).catch((error) =>
+                clearAndAddHttpError({ key: 'files', error })
+            );
+        }
+        setUnarchive(null);
+    };
+
+    const unarchiveItems = useMemo<ConflictItem[]>(
+        () =>
+            (unarchive?.conflicts || []).map((conflict) => ({
+                key: conflict.path,
+                name: conflict.path,
+                isFolder: !conflict.existingIsFile || !conflict.isFile,
+                canOverwrite: conflict.canOverwrite,
+                size: conflict.isFile ? conflict.size : undefined,
+                existingSize: conflict.existingIsFile ? conflict.existingSize : undefined,
+            })),
+        [unarchive]
+    );
 
     return (
         <>
@@ -142,6 +189,22 @@ const FileDropdownMenu = ({ file }: { file: FileObject }) => {
                 {__('You will not be able to recover the contents of')}{' '}
                 <span className={'font-semibold text-gray-50'}>{file.name}</span> {__('once deleted.')}
             </Dialog.Confirm>
+            <FileConflictDialog
+                open={!!unarchive}
+                title={__('Files already exist')}
+                description={__('{{count}} of the files in {{archive}} already exist in this folder.', {
+                    count: unarchiveItems.length,
+                    archive: file.name,
+                })}
+                items={unarchiveItems}
+                note={__(
+                    'Everything else in the archive will be extracted as usual. Folders that already exist are merged.'
+                )}
+                cancelLabel={__('Cancel')}
+                confirmLabel={__('Unarchive')}
+                onCancel={onUnarchiveCancel}
+                onConfirm={onUnarchiveChoices}
+            />
             <DropdownMenu
                 ref={onClickRef}
                 renderToggle={(onClick) => (
