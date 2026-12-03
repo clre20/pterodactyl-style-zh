@@ -4,6 +4,8 @@ import Icon from '@/components/elements/Icon';
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 
 import { __ } from '@/i18n';
+import { reloadOnChunkError } from '@/lib/autoUpdate';
+
 interface State {
     hasError: boolean;
 }
@@ -19,6 +21,9 @@ class ErrorBoundary extends React.Component<{}, State> {
     }
 
     componentDidCatch(error: Error) {
+        // Part of an older build that has since been replaced on the server.
+        if (reloadOnChunkError(error)) return;
+
         console.error(error);
     }
 

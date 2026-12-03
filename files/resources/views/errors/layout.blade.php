@@ -27,7 +27,7 @@
     @else
         <link rel="icon" type="image/png" href="/favicons/favicon-32x32.png" sizes="32x32">
     @endif
-    <link rel="stylesheet" href="/themes/pterodactyl/css/fonts.css">
+    <link rel="stylesheet" href="{{ \Pterodactyl\Extensions\Themes\Brand::asset('css/fonts.css') }}">
     <style>
         :root { --ac-a: 99 102 241; --ac-a-l: 129 140 248; --ac-b: 14 165 233; --ac-b-l: 62 183 237; --ac-c: 168 85 247; --primary-300: 177 179 248; }
         {!! $glassVars !!}

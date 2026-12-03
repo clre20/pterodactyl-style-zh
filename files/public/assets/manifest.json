@@ -64,8 +64,8 @@
     "integrity": "sha384-DtroqVFNcg9nx5NNYwC287ttDM9dVGHcDl8s9+syKtmKGjebMoHd0mu2DYYF9mIK"
   },
   "main.js": {
-    "src": "/assets/bundle.f80e2aca.js",
-    "integrity": "sha384-0pGE6BKY/+fnajTVjmirTzPVMlT72lFCUT9FrGxMYWaIhF1RnpirzfsudeLeC1OI"
+    "src": "/assets/bundle.2743aba1.js",
+    "integrity": "sha384-ueAa4LywPDksV5RVdY38AH4AE+5lt2Ts2jvkp0SRE8tdb/a4dZHPjWHIvJLltybT"
   },
   "server.js": {
     "src": "/assets/server.75a32b60.js",

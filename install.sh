@@ -101,5 +101,5 @@ if systemctl list-units --type=service --all 2>/dev/null | grep -q pteroq; then
 fi
 
 echo
-say "完成！請在瀏覽器按 Ctrl + F5 重新整理面板。"
+say "完成！已開啟的面板會在下次換頁或切回畫面時自動更新到新版。"
 echo "    如需還原：sudo bash $HERE/restore.sh $BACKUP $PANEL"
