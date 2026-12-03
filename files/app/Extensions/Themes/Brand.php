@@ -34,4 +34,22 @@ class Brand
 
         return '/themes/pterodactyl/' . ltrim($path, '/') . '?v=' . (is_file($file) ? filemtime($file) : '0');
     }
+
+    /**
+     * Installed theme version from themes/pterodactyl/version.json, e.g. "1.2.9".
+     */
+    public static function themeVersion(): ?string
+    {
+        static $version = false;
+
+        if ($version === false) {
+            $file = public_path('themes/pterodactyl/version.json');
+            $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+            $version = is_array($data) && is_string($data['version'] ?? null) && $data['version'] !== ''
+                ? ltrim($data['version'], 'vV')
+                : null;
+        }
+
+        return $version;
+    }
 }

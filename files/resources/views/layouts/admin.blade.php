@@ -180,7 +180,7 @@
                     <strong><i class="fa fa-fw fa-clock-o"></i></strong> {{ round(microtime(true) - LARAVEL_START, 3) }}s
                 </div>
                 Copyright &copy; 2015 - {{ date('Y') }} <a href="https://pterodactyl.io/">{{ __('Pterodactyl Software') }}</a>
-                <span class="glass-credit"><span class="glass-credit-dot">&middot; </span>{{ __('Theme by') }} <a href="https://github.com/clre20/pterodactyl-style-zh" target="_blank" rel="noopener">clre20</a></span>
+                <span class="glass-credit"><span class="glass-credit-dot">&middot; </span>{{ __('Theme by') }} <a href="https://github.com/clre20/pterodactyl-style-zh" target="_blank" rel="noopener">clre20</a>@if($glassVersion = \Pterodactyl\Extensions\Themes\Brand::themeVersion()) v{{ $glassVersion }}@endif</span>
             </footer>
         </div>
         @section('footer-scripts')
