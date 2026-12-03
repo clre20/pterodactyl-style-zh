@@ -1,6 +1,6 @@
 # Pterodactyl Style ZH
 
-深色毛玻璃主題 + 完整繁體中文，適用 **Pterodactyl Panel 1.15.2**。
+深色毛玻璃主題 + 完整繁體中文，適用 **Pterodactyl Panel 1.15.3**（也支援 1.15.2）。
 
 使用者介面、管理後台、系統郵件、活動紀錄、錯誤訊息都已翻譯，並可隨時切換回 English。前端已預先編譯，伺服器**不需要安裝 Node.js**。
 
@@ -33,7 +33,7 @@
 
 ## 安裝
 
-> 需求：Pterodactyl Panel **1.15.2**、可使用 `sudo` 的帳號。其他版本安裝腳本會先詢問是否繼續，但不保證相容。
+> 需求：Pterodactyl Panel **1.15.3** 或 **1.15.2**、可使用 `sudo` 的帳號。其他版本安裝腳本會先詢問是否繼續，但不保證相容。
 
 1. 建議先備份資料庫：
    ```bash
@@ -106,7 +106,7 @@ sudo bash ~/pterodactyl-style-zh/restore.sh /var/www/pterodactyl-backup-日期�
 
 ### 自行編譯前端
 
-如果修改了 `files/resources/scripts/`，把 `files/` 的內容複製到一份 1.15.2 的面板原始碼，然後依照官方的 [Building Panel Assets](https://pterodactyl.io/community/customization/panel.html) 執行：
+如果修改了 `files/resources/scripts/`，把 `files/` 的內容複製到一份 1.15.3 的面板原始碼，然後依照官方的 [Building Panel Assets](https://pterodactyl.io/community/customization/panel.html) 執行：
 
 ```bash
 yarn install
@@ -125,7 +125,7 @@ yarn build:production
 
 ## English
 
-A dark glassmorphism theme with a complete **Traditional Chinese (zh-TW)** translation for **Pterodactyl Panel 1.15.2**. The client area, admin area, emails, activity log and error messages are translated, and users can switch between 繁體中文 and English at any time. Frontend assets are prebuilt, so Node.js is not required on the server.
+A dark glassmorphism theme with a complete **Traditional Chinese (zh-TW)** translation for **Pterodactyl Panel 1.15.3** (1.15.2 is also supported). The client area, admin area, emails, activity log and error messages are translated, and users can switch between 繁體中文 and English at any time. Frontend assets are prebuilt, so Node.js is not required on the server.
 
 **Install**
 

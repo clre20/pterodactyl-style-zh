@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Glass theme + Traditional Chinese for Pterodactyl Panel 1.15.2
+# Glass theme + Traditional Chinese for Pterodactyl Panel 1.15.3 (also works on 1.15.2)
 # Usage: sudo bash install.sh [panel directory]   (default: /var/www/pterodactyl)
 #
 # Running it again over an earlier install updates the theme. The first backup stays
@@ -20,8 +20,8 @@ die() { printf '\033[1;31m錯誤：\033[0m %s\n' "$*" >&2; exit 1; }
 [ -f "$PANEL/artisan" ] || die "在 $PANEL 找不到面板，請在指令後面加上面板路徑。"
 
 VERSION="$(grep -oP "'version' => '\K[^']+" "$PANEL/config/app.php" || true)"
-if [ "$VERSION" != "1.15.2" ]; then
-    echo "此更新包是為面板 1.15.2 製作的，偵測到的版本是：${VERSION:-未知}"
+if [ "$VERSION" != "1.15.3" ] && [ "$VERSION" != "1.15.2" ]; then
+    echo "此更新包是為面板 1.15.3 製作的（也支援 1.15.2），偵測到的版本是：${VERSION:-未知}"
     read -r -p "仍要繼續嗎？[y/N] " ok
     [[ "$ok" =~ ^[Yy]$ ]] || exit 1
 fi
