@@ -23,6 +23,7 @@
 - **主控台工具**：快速指令按鈕、指令歷史、搜尋輸出、錯誤與警告自動上色、下載紀錄、清除畫面
 - **Minecraft 分頁**：線上玩家與踢出、白名單／管理員／封鎖名單管理（伺服器停止時也能修改）、以表單或文字編輯 `server.properties`（只在 Minecraft 伺服器顯示）
 - **上傳與解壓縮遇到同名檔案會先詢問**：資料夾裡已有同名檔案時，每個檔案都能各自選擇「覆蓋」、「都保留」（新檔案自動改名為 `檔名 (1).副檔名`）或「略過」，也可以一鍵全部套用，不會直接覆蓋。解壓縮時已存在的資料夾會合併，只詢問裡面重複的檔案
+- **自助建立伺服器（額度制）**：管理員給每位使用者一份額度（伺服器數量、處理器、記憶體、磁碟、資料庫、備份、額外連接埠，以及可用的節點與伺服器類型），使用者在額度內自己建立、調整與刪除伺服器，適合免費託管
 - **外觀設定**：在「系統設定 → 外觀」修改主題色、標誌、頁面與登入頁背景、副標題、頁尾文字，不必重新編譯
 - **蛋的伺服器圖示**：在蛋的設定頁輸入 Font Awesome 免費圖示名稱，使用該蛋的伺服器都會顯示這個圖示
 - **公告橫幅**：站長在後台輸入公告，顯示在使用者介面每一頁的最上方
@@ -80,6 +81,25 @@ sudo bash ~/pterodactyl-style-zh/restore.sh /var/www/pterodactyl-backup-日期�
 
 > 如果「系統設定」頁面上方顯示「面板目前設定為只從環境設定檔讀取設定」，需要在 `.env` 加上 `APP_ENVIRONMENT_ONLY=false` 才能從頁面修改名稱。「外觀」分頁的設定不受這個限制。
 
+### 自助建立伺服器（額度）
+
+讓使用者在你給的額度內自己開伺服器，不必由管理員一台一台建立。
+
+1. 管理後台 →「系統設定」→「**額度**」：把「狀態」設為「已啟用」，並設定**預設額度**與允許的**節點**、**伺服器類型（蛋）**。預設額度保持 0 代表只有你指定的使用者能建立伺服器。
+2. 個別使用者：管理後台 →「使用者」→ 選一位使用者 →「額度」區塊。欄位留空使用預設額度；節點與伺服器類型可選「使用預設」或「為此使用者指定」。這裡也會顯示他目前的用量。
+3. 使用者在伺服器列表上方會看到「我的額度」與「建立伺服器」按鈕；在伺服器的「設定」頁可以調整資源或刪除伺服器。
+
+規則：
+
+- 使用者擁有的**所有**伺服器都計入額度，包含管理員在後台建立的伺服器。
+- 額度與節點剩餘容量都由面板檢查；同時送出的多個請求也不會超額。
+- 調低一定可以；調高需要額度有剩。管理員把額度調得比目前用量低時，現有伺服器不受影響，但使用者只能調低、不能再調高或建立。
+- 磁碟不能縮到比目前已使用的量還小；資料庫、備份、額外連接埠的上限不能低於目前的數量。
+- 建立時自動分配節點上一個空閒的連接埠，並使用蛋的預設變數，之後可在「啟動」頁面修改。
+- 只有擁有者能調整與刪除（子使用者、管理員都不行）；刪除需要輸入伺服器名稱確認。安裝失敗的伺服器也可以刪除，不會一直佔用額度。
+- 停權、轉移中、節點維護中、還原備份中的伺服器不能調整或刪除。
+- 不需要修改 Wings。額度存在新增的資料表 `glass_quotas`，安裝時自動建立，還原時移除。
+
 ### 伺服器圖示
 
 管理後台 →「巢組」→ 選一個蛋 →「伺服器圖示」。輸入 [Font Awesome Free](https://fontawesome.com/search?o=r&m=free) 的圖示名稱（例如 `cube`、`dragon`、`fa-brands fa-discord`），或直接貼上該網站複製的程式碼，也可以另外指定顏色。留空則由面板依蛋的內容自動選擇。
@@ -97,11 +117,12 @@ sudo bash ~/pterodactyl-style-zh/restore.sh /var/www/pterodactyl-backup-日期�
 
 | 路徑 | 內容 |
 | --- | --- |
-| `app/` | 語言切換 API、節點用量、外觀設定、Minecraft 狀態查詢、郵件語言 |
+| `app/` | 語言切換 API、節點用量、外觀設定、額度與自助建立伺服器、Minecraft 狀態查詢、郵件語言 |
 | `resources/views/` | 管理後台與郵件樣板 |
 | `resources/lang/zh*` | 後端翻譯 |
 | `resources/scripts/` | 前端原始碼（含 `locales/zh.json` 介面翻譯） |
 | `routes/` | 新增的路由 |
+| `database/migrations/` | 額度資料表 `glass_quotas` |
 | `public/assets/` | 已編譯的前端 |
 | `public/themes/pterodactyl/` | 管理後台樣式 `glass.css` 與翻譯過的腳本 |
 
@@ -138,5 +159,7 @@ sudo bash pterodactyl-style-zh/install.sh /var/www/pterodactyl
 The installer backs up every file it replaces and prints a restore command when it finishes. Run the same commands again to update. Restore before upgrading Pterodactyl.
 
 Panel name and logo can be changed under **Admin → Settings**.
+
+**Self-service servers:** turn them on under **Admin → Settings → Quotas**, set a default quota (servers, CPU, memory, disk, databases, backups, extra ports, allowed nodes and eggs) and per-user quotas on each user's page. Users then create, resize and delete their own servers within it. No Wings changes are needed.
 
 Licensed under the MIT License. Based on Pterodactyl Panel (MIT). Not affiliated with the Pterodactyl project.

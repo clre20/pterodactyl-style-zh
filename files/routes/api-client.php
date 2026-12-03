@@ -2,6 +2,7 @@
 
 use Pterodactyl\Enum\ResourceLimit;
 use Illuminate\Support\Facades\Route;
+use Pterodactyl\Http\Middleware\LanguageMiddleware;
 use Pterodactyl\Http\Controllers\Api\Client;
 use Pterodactyl\Http\Middleware\Activity\ServerSubject;
 use Pterodactyl\Http\Middleware\Activity\AccountSubject;
@@ -20,6 +21,15 @@ use Pterodactyl\Http\Middleware\Api\Client\Server\AuthenticateServerAccess;
 Route::get('/', [Client\ClientController::class, 'index'])->name('api:client.index');
 Route::get('/permissions', [Client\ClientController::class, 'permissions']);
 Route::get('/resources', Client\ResourceOverviewController::class);
+// Self-service servers. Resizing and deleting sit outside the /servers/{server} group because
+// that group refuses servers that are installing or failed to install, and an owner must be
+// able to delete those; QuotaController checks access and server state itself.
+Route::middleware(LanguageMiddleware::class)->group(function () {
+    Route::get('/quota', [Client\QuotaController::class, 'index']);
+    Route::post('/quota/servers', [Client\QuotaController::class, 'store'])->middleware('throttle:10,1');
+    Route::put('/servers/{server}/quota', [Client\QuotaController::class, 'update'])->middleware('throttle:10,1');
+    Route::delete('/servers/{server}/quota', [Client\QuotaController::class, 'destroy'])->middleware('throttle:10,1');
+});
 
 Route::prefix('/account')->middleware(AccountSubject::class)->group(function () {
     Route::prefix('/')->withoutMiddleware(RequireTwoFactorAuthentication::class)->group(function () {

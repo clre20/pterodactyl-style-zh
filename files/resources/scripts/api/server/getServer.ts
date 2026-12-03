@@ -60,6 +60,8 @@ export interface Server {
         backups: number;
     };
     isTransferring: boolean;
+    /** The signed in user owns this server (rather than being a subuser or an administrator). */
+    isOwner: boolean;
     skipScripts: boolean;
     variables: ServerEggVariable[];
     allocations: Allocation[];
@@ -87,6 +89,7 @@ export const rawDataToServerObject = ({ attributes: data }: FractalResponseData)
     eggIcon: data.egg_icon || null,
     featureLimits: { ...data.feature_limits },
     isTransferring: data.is_transferring,
+    isOwner: !!data.server_owner,
     skipScripts: data.skip_scripts,
     variables: ((data.relationships?.variables as FractalResponseList | undefined)?.data || []).map(
         rawDataToServerEggVariable

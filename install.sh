@@ -81,6 +81,10 @@ cd "$PANEL"
 php artisan optimize:clear >/dev/null
 php artisan view:clear >/dev/null
 
+# Table for per-user server quotas (系統設定 → 額度). restore.sh removes it again.
+say "更新資料庫"
+php artisan migrate --force
+
 if [ -z "$ORIGINAL" ]; then
     echo
     read -r -p "要把繁體中文設為所有使用者（含現有帳號）的預設語言嗎？之後每個人仍可自己切換。[Y/n] " zh

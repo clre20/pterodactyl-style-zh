@@ -42,7 +42,9 @@ chown -R "$OWNER" "$PANEL/app" "$PANEL/resources" "$PANEL/routes" "$PANEL/public
 cd "$PANEL"
 # Accounts switched to Chinese would otherwise point at a language that no longer exists.
 php artisan tinker --execute="Pterodactyl\Models\User::query()->where('language', 'zh')->update(['language' => 'en']);" >/dev/null || true
-# Appearance options saved by the theme (colours, announcement, login text).
+# Per-user quotas for self-service servers, and the record of the migration that made them.
+php artisan tinker --execute="Illuminate\Support\Facades\Schema::dropIfExists('glass_quotas'); Illuminate\Support\Facades\DB::table('migrations')->where('migration', '2026_12_03_000000_create_glass_quotas_table')->delete();" >/dev/null || true
+# Appearance options saved by the theme (colours, announcement, login text, quota settings).
 php artisan tinker --execute="Illuminate\Support\Facades\DB::table('settings')->where('key', 'like', 'settings::glass:%')->delete();" >/dev/null || true
 php artisan optimize:clear >/dev/null
 php artisan view:clear >/dev/null

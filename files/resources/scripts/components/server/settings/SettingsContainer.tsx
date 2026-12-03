@@ -6,6 +6,8 @@ import RenameServerBox from '@/components/server/settings/RenameServerBox';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import Can from '@/components/elements/Can';
 import ReinstallServerBox from '@/components/server/settings/ReinstallServerBox';
+import ServerResourcesBox from '@/components/server/settings/ServerResourcesBox';
+import DeleteServerBox from '@/components/server/settings/DeleteServerBox';
 import tw from 'twin.macro';
 import Input from '@/components/elements/Input';
 import Label from '@/components/elements/Label';
@@ -22,6 +24,7 @@ export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const node = ServerContext.useStoreState((state) => state.server.data!.node);
     const sftp = ServerContext.useStoreState((state) => state.server.data!.sftpDetails, isEqual);
+    const isOwner = ServerContext.useStoreState((state) => state.server.data!.isOwner);
 
     return (
         <ServerContentBlock title={__('Settings')}>
@@ -72,6 +75,8 @@ export default () => {
                     </TitledGreyBox>
                 </div>
                 <div css={tw`w-full mt-6 md:flex-1 md:mt-0`}>
+                    {/* Owners resize and delete within their quota; both hide when quotas are off. */}
+                    {isOwner && <ServerResourcesBox />}
                     <Can action={'settings.rename'}>
                         <div css={tw`mb-6 md:mb-10`}>
                             <RenameServerBox />
@@ -80,6 +85,7 @@ export default () => {
                     <Can action={'settings.reinstall'}>
                         <ReinstallServerBox />
                     </Can>
+                    {isOwner && <DeleteServerBox />}
                 </div>
             </div>
         </ServerContentBlock>

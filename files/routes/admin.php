@@ -73,6 +73,8 @@ Route::group(['prefix' => 'settings'], function () {
 
     Route::post('/mail/test', [Admin\Settings\MailController::class, 'test'])->name('admin.settings.mail.test');
     Route::get('/appearance', [Admin\Settings\AppearanceController::class, 'index'])->name('admin.settings.appearance');
+    Route::get('/quotas', [Admin\Settings\QuotaController::class, 'index'])->name('admin.settings.quotas');
+    Route::patch('/quotas', [Admin\Settings\QuotaController::class, 'update']);
     Route::patch('/appearance', [Admin\Settings\AppearanceController::class, 'update']);
     Route::post('/appearance/background', [Admin\Settings\AppearanceController::class, 'storeBackground'])->name('admin.settings.appearance.background');
     Route::delete('/appearance/background', [Admin\Settings\AppearanceController::class, 'destroyBackground']);
@@ -102,6 +104,7 @@ Route::group(['prefix' => 'users'], function () {
 
     Route::patch('/view/{user:id}', [Admin\UserController::class, 'update']);
     Route::delete('/view/{user:id}', [Admin\UserController::class, 'delete'])->name('admin.users.delete');
+    Route::patch('/view/{user:id}/quota', [Admin\Settings\QuotaController::class, 'updateUser'])->name('admin.users.quota');
 });
 
 /*

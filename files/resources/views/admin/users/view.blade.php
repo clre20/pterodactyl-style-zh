@@ -102,6 +102,47 @@
             </div>
         </div>
     </form>
+    @php
+        $quotaDefaults = \Pterodactyl\Extensions\Themes\Quota::defaults();
+        $quotaLimits = \Pterodactyl\Extensions\Themes\Quota::limits($user);
+        $quotaUsage = \Pterodactyl\Extensions\Themes\Quota::usage($user);
+        $quotaUnits = ['cpu' => '%', 'memory' => ' MiB', 'disk' => ' MiB'];
+    @endphp
+    <div class="col-xs-12">
+        <form action="{{ route('admin.users.quota', $user->id) }}" method="POST">
+            <div class="box">
+                <div class="box-header with-border">
+                    <h3 class="box-title">{{ __('Quota') }}</h3>
+                    @unless(\Pterodactyl\Extensions\Themes\Quota::enabled())
+                        <small class="text-muted" style="margin-left: 8px;">{{ __('Self-service servers are turned off in Settings → Quotas.') }}</small>
+                    @endunless
+                </div>
+                <div class="box-body">
+                    <div class="glass-quota-usage">
+                        @foreach(\Pterodactyl\Extensions\Themes\Quota::RESOURCES as $key)
+                            <div class="@if($quotaUsage[$key] > $quotaLimits[$key]) is-over @endif">
+                                <span class="text-muted small">{{ ucfirst(__("glass_quota.$key")) }}</span>
+                                <strong>{{ $quotaUsage[$key] }}{{ $quotaUnits[$key] ?? '' }} / {{ $quotaLimits[$key] }}{{ $quotaUnits[$key] ?? '' }}</strong>
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="text-muted small">{{ __('In use / allowed. Leave a field blank to use the default quota.') }}</p>
+                    @include('partials.admin.quota-fields', [
+                        'values' => \Pterodactyl\Extensions\Themes\Quota::overrides($user),
+                        'optional' => true,
+                        'defaults' => $quotaDefaults,
+                        'nodes' => \Pterodactyl\Models\Node::query()->with('location')->orderBy('name')->get(),
+                        'nests' => \Pterodactyl\Models\Nest::query()->with(['eggs' => fn ($q) => $q->orderBy('name')])->orderBy('name')->get(),
+                    ])
+                </div>
+                <div class="box-footer">
+                    {!! csrf_field() !!}
+                    {!! method_field('PATCH') !!}
+                    <button type="submit" class="btn btn-sm btn-primary pull-right">{{ __('Save Quota') }}</button>
+                </div>
+            </div>
+        </form>
+    </div>
     <div class="col-xs-12">
         <div class="box box-danger">
             <div class="box-header with-border">

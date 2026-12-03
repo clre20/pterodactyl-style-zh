@@ -51,6 +51,7 @@ const StatCard = ({
 
 import { SkeletonList } from '@/components/elements/Skeleton';
 import EmptyState from '@/components/elements/EmptyState';
+import QuotaPanel from '@/components/dashboard/QuotaPanel';
 import { __ } from '@/i18n';
 export default () => {
     const { search } = useLocation();
@@ -134,6 +135,7 @@ export default () => {
                     </label>
                 )}
             </div>
+            {!showOnlyAdmin && <QuotaPanel />}
             {servers && servers.items.length > 0 && (
                 <div className={'grid grid-cols-3 gap-3 sm:gap-4 mb-6 stagger'}>
                     <StatCard label={__('Running')} value={runningCount} icon={faCheckCircle} color={'#6ee7b7'} />
