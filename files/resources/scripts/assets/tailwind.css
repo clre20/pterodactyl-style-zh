@@ -1,0 +1,7 @@
+@import '../../../packages/sdk/panel.css';
+/* Panel-only: the bundled fonts and the dark glass surfaces of the classic look. */
+@import './fonts.css';
+@import './glass.css';
+/* Egg server icons (Font Awesome Free webfonts) and the admin overview. */
+@import './overview-icons.css';
+@source '../**/*.{ts,tsx}';

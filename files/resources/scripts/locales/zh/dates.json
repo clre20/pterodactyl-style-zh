@@ -1,0 +1,9 @@
+{
+    "Bytes": "B",
+    "MMM D, YYYY": "YYYY年M月D日",
+    "MMM D, YYYY HH:mm": "YYYY年M月D日 HH:mm",
+    "MMM Do [at] h:mmA": "M月D日 HH:mm",
+    "MMM Do, YYYY H:mm:ss": "YYYY年M月D日 HH:mm:ss",
+    "MMM Do, YYYY h:mmA": "YYYY年M月D日 HH:mm",
+    "ddd, MMMM D, YYYY HH:mm:ss": "YYYY年M月D日 dddd HH:mm:ss"
+}

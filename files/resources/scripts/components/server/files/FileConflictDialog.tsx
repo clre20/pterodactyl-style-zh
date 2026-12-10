@@ -1,55 +1,28 @@
-import React, { useEffect, useState } from 'react';
-import classNames from 'classnames';
-import { DocumentIcon, FolderIcon } from '@heroicons/react/outline';
-import { Dialog } from '@/components/elements/dialog';
-import { Button } from '@/components/elements/button/index';
-import { bytesToString } from '@/lib/formatters';
-import { ConflictChoice } from '@/api/server/files/unarchive';
-
+import { useEffect, useState } from 'react';
+import { File as FileIcon, Folder } from 'lucide-react';
+import { Button, bytesToString, cn, Dialog } from '@/sdk';
+import {
+    copyName,
+    registerFileConflictHost,
+    useFileConflictPrompt,
+    type ConflictChoice,
+    type ConflictChoices,
+    type ConflictItem,
+    type ConflictPrompt,
+} from './fileConflicts';
 import { __ } from '@/i18n';
 
-export type { ConflictChoice };
-
-export interface ConflictItem {
-    /** Unique per item; for nested files the path relative to the current folder. */
-    key: string;
-    /** What is shown, e.g. "config.yml" or "plugins/Essentials/config.yml". */
-    name: string;
-    /** The thing already there is a folder (or the two are of different kinds). */
-    isFolder: boolean;
-    /** Only a file can replace a file; anything else can be kept as a copy or skipped. */
-    canOverwrite: boolean;
-    size?: number;
-    existingSize?: number;
-}
-
-interface Props {
-    open: boolean;
-    title: string;
-    description: string;
-    items: ConflictItem[];
-    /** Extra line under the list, e.g. how many other files go ahead as usual. */
-    note?: string;
-    cancelLabel: string;
-    confirmLabel: string;
-    onCancel: () => void;
-    onConfirm: (choices: Record<string, ConflictChoice>) => void;
-}
-
-const OPTIONS: { value: ConflictChoice; label: string; active: string }[] = [
-    { value: 'overwrite', label: 'Overwrite', active: 'bg-red-500/80 text-white border-red-400/60' },
-    { value: 'keep', label: 'Keep Both', active: 'bg-primary-500 text-white border-primary-400/60' },
-    { value: 'skip', label: 'Skip', active: 'bg-neutral-500 text-white border-neutral-400/60' },
+const OPTIONS: readonly { value: ConflictChoice; label: string; active: string }[] = [
+    {
+        value: 'overwrite',
+        label: __('Overwrite'),
+        active: 'bg-destructive text-destructive-foreground border-destructive',
+    },
+    { value: 'keep', label: __('Keep Both'), active: 'bg-primary text-primary-foreground border-primary' },
+    { value: 'skip', label: __('Skip'), active: 'bg-muted text-foreground border-border' },
 ];
 
-/** "server.properties" -> "server (1).properties", keeping ".tar.gz" style endings together. */
-export const copyName = (name: string, n = 1): string => {
-    const match = name.match(/^(.+?)((?:\.tar)?\.[^.]+)$/);
-
-    return match ? `${match[1]} (${n})${match[2]}` : `${name} (${n})`;
-};
-
-const Choices = ({
+function Choices({
     value,
     canOverwrite,
     onChange,
@@ -57,148 +30,186 @@ const Choices = ({
     value?: ConflictChoice;
     canOverwrite: boolean;
     onChange: (choice: ConflictChoice) => void;
-}) => (
-    <div className={'flex flex-none rounded-lg border border-white/10 bg-black/20 p-0.5'} role={'radiogroup'}>
-        {OPTIONS.map((option) => {
-            const disabled = option.value === 'overwrite' && !canOverwrite;
+}) {
+    return (
+        <div className='flex flex-none rounded-lg border border-border bg-card p-0.5' role='radiogroup'>
+            {OPTIONS.map((option) => {
+                const disabled = option.value === 'overwrite' && !canOverwrite;
 
-            return (
-                <button
-                    key={option.value}
-                    type={'button'}
-                    role={'radio'}
-                    aria-checked={value === option.value}
-                    disabled={disabled}
-                    title={disabled ? __('A folder cannot be overwritten.') : undefined}
-                    onClick={() => onChange(option.value)}
-                    className={classNames(
-                        'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors duration-100',
-                        value === option.value
-                            ? option.active
-                            : 'border-transparent text-neutral-300 hover:bg-white/10 hover:text-neutral-100',
-                        disabled && 'cursor-not-allowed opacity-30 hover:bg-transparent hover:text-neutral-300'
+                return (
+                    <button
+                        key={option.value}
+                        type='button'
+                        role='radio'
+                        aria-checked={value === option.value}
+                        disabled={disabled}
+                        title={disabled ? __('A folder cannot be overwritten.') : undefined}
+                        onClick={() => onChange(option.value)}
+                        className={cn(
+                            'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors duration-100',
+                            value === option.value
+                                ? option.active
+                                : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
+                            disabled && 'cursor-not-allowed opacity-30 hover:bg-transparent'
+                        )}
+                    >
+                        {option.label}
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+function ConflictRow({
+    item,
+    value,
+    onChange,
+}: {
+    item: ConflictItem;
+    value?: ConflictChoice;
+    onChange: (choice: ConflictChoice) => void;
+}) {
+    const slash = item.name.lastIndexOf('/');
+    const Icon = item.isFolder ? Folder : FileIcon;
+
+    return (
+        <li className='flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 text-sm'>
+            <div className='flex min-w-0 flex-1 basis-48 items-center gap-3'>
+                <Icon className={cn('w-5 h-5 flex-none', item.isFolder ? 'text-accent' : 'text-muted-foreground')} />
+                <div className='min-w-0 flex-1'>
+                    <p className='truncate text-foreground' title={item.name}>
+                        {slash >= 0 && <span className='text-muted-foreground'>{item.name.slice(0, slash + 1)}</span>}
+                        {item.name.slice(slash + 1)}
+                    </p>
+                    {item.isFolder ? (
+                        <p className='text-xs text-warning'>{__('A folder with this name exists')}</p>
+                    ) : (
+                        item.size !== undefined &&
+                        item.existingSize !== undefined && (
+                            <p className='text-xs text-muted-foreground tabular-nums'>
+                                {bytesToString(item.existingSize)}
+                                <span className='mx-1.5'>→</span>
+                                <span className='text-foreground'>{bytesToString(item.size)}</span>
+                            </p>
+                        )
                     )}
-                >
-                    {__(option.label)}
-                </button>
-            );
-        })}
-    </div>
-);
+                </div>
+            </div>
+            <Choices value={value} canOverwrite={item.canOverwrite} onChange={onChange} />
+        </li>
+    );
+}
 
-export default ({ open, title, description, items, note, cancelLabel, confirmLabel, onCancel, onConfirm }: Props) => {
-    const [choices, setChoices] = useState<Record<string, ConflictChoice>>({});
+const conflictDescription = (prompt: ConflictPrompt): string =>
+    prompt.kind === 'upload'
+        ? __('{{count}} of the files you are uploading already exist in this folder.', { count: prompt.items.length })
+        : __('{{count}} of the files in {{archive}} already exist in this folder.', {
+              count: prompt.items.length,
+              archive: prompt.archive ?? '',
+          });
 
-    // Every new question starts with nothing picked, so a destructive choice is never a default.
-    useEffect(() => {
-        if (open) setChoices({});
-    }, [open]);
+/** What "keep both" names a copy, and what happens to the files that do not clash. */
+function ConflictNotes({ prompt }: { prompt: ConflictPrompt }) {
+    const example = prompt.items.find((item) => !item.isFolder) ?? prompt.items[0];
 
-    const pick = (item: ConflictItem, choice: ConflictChoice) =>
-        setChoices((current) => ({ ...current, [item.key]: choice }));
+    return (
+        <div className='mt-4 space-y-1.5 text-sm text-muted-foreground'>
+            {example && (
+                <p>
+                    {__('"Keep both" saves the new one under a new name, for example')}{' '}
+                    <code className='rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground'>
+                        {copyName(example.name.slice(example.name.lastIndexOf('/') + 1))}
+                    </code>
+                </p>
+            )}
+            {prompt.kind === 'upload' && prompt.others > 0 && (
+                <p>{__('The other {{count}} files will be uploaded as usual.', { count: prompt.others })}</p>
+            )}
+            {prompt.kind === 'unarchive' && (
+                <p>
+                    {__(
+                        'Everything else in the archive will be extracted as usual. Folders that already exist are merged.'
+                    )}
+                </p>
+            )}
+        </div>
+    );
+}
 
+/**
+ * Asks, per file, what to do with uploads and extracted files whose name is already taken.
+ * Mounted once beside the file manager; nothing is picked by default, so a destructive
+ * choice is always a deliberate one.
+ */
+export default function FileConflictDialog() {
+    const pending = useFileConflictPrompt();
+    const [choices, setChoices] = useState<ConflictChoices>({});
+
+    useEffect(() => registerFileConflictHost(), []);
+
+    // Every new question starts with nothing picked.
+    useEffect(() => setChoices({}), [pending]);
+
+    const prompt = pending?.prompt;
+    const items = prompt?.items ?? [];
+    const remaining = items.filter((item) => !choices[item.key]).length;
+    const allSame = (choice: ConflictChoice) => items.length > 0 && items.every((item) => choices[item.key] === choice);
     const pickAll = (choice: ConflictChoice) =>
         setChoices(
             Object.fromEntries(
                 items.map((item) => [item.key, choice === 'overwrite' && !item.canOverwrite ? 'keep' : choice])
             )
         );
-
-    const remaining = items.filter((item) => !choices[item.key]).length;
-    const allSame = (choice: ConflictChoice) => items.length > 0 && items.every((item) => choices[item.key] === choice);
-    const example = items.find((item) => !item.isFolder) || items[0];
+    const upload = prompt?.kind === 'upload';
+    const cancel = () => pending?.settle(null);
+    const confirmLabel = upload ? __('Upload') : __('Unarchive');
 
     return (
-        <Dialog open={open} onClose={onCancel} title={title} description={description}>
-            <Dialog.Icon type={'warning'} />
-            <div className={'mt-4 flex flex-wrap items-center justify-between gap-2'}>
-                <span className={'text-xs text-neutral-400'}>{__('Apply to all')}</span>
-                <div className={'flex gap-1.5'}>
+        <Dialog
+            open={!!pending}
+            onClose={cancel}
+            title={upload ? __('Files already exist') : __('Some files already exist')}
+            description={prompt ? conflictDescription(prompt) : ''}
+        >
+            <Dialog.Icon type='warning' />
+            <div className='mt-4 flex flex-wrap items-center justify-between gap-2'>
+                <span className='text-xs text-muted-foreground'>{__('Apply to all')}</span>
+                <div className='flex flex-wrap gap-1.5'>
                     {OPTIONS.map((option) => (
                         <button
                             key={option.value}
-                            type={'button'}
+                            type='button'
                             onClick={() => pickAll(option.value)}
-                            className={classNames(
+                            className={cn(
                                 'rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-100',
                                 allSame(option.value)
                                     ? option.active
-                                    : 'border-white/10 bg-white/5 text-neutral-200 hover:bg-white/10'
+                                    : 'border-border bg-card text-foreground hover:bg-muted'
                             )}
                         >
-                            {__('All: {{choice}}', { choice: __(option.label) })}
+                            {__('All: {{choice}}', { choice: option.label })}
                         </button>
                     ))}
                 </div>
             </div>
-            <ul
-                className={
-                    'mt-2 max-h-72 overflow-y-auto rounded-xl border border-white/10 bg-black/20 divide-y divide-white/5'
-                }
-            >
-                {items.map((item) => {
-                    const slash = item.name.lastIndexOf('/');
-
-                    return (
-                        <li
-                            key={item.key}
-                            className={'flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 text-sm'}
-                        >
-                            <div className={'flex min-w-0 flex-1 basis-48 items-center gap-3'}>
-                                {item.isFolder ? (
-                                    <FolderIcon className={'w-5 h-5 flex-none text-primary-300'} />
-                                ) : (
-                                    <DocumentIcon className={'w-5 h-5 flex-none text-neutral-400'} />
-                                )}
-                                <div className={'min-w-0 flex-1'}>
-                                    <p className={'truncate text-neutral-100'} title={item.name}>
-                                        {slash >= 0 && (
-                                            <span className={'text-neutral-400'}>{item.name.slice(0, slash + 1)}</span>
-                                        )}
-                                        {item.name.slice(slash + 1)}
-                                    </p>
-                                    {item.isFolder ? (
-                                        <p className={'text-2xs text-yellow-200/90'}>
-                                            {__('A folder with this name exists')}
-                                        </p>
-                                    ) : (
-                                        item.size !== undefined &&
-                                        item.existingSize !== undefined && (
-                                            <p className={'text-2xs text-neutral-400 tabular-nums'}>
-                                                {bytesToString(item.existingSize)}
-                                                <span className={'mx-1.5 text-neutral-500'}>→</span>
-                                                <span className={'text-neutral-200'}>{bytesToString(item.size)}</span>
-                                            </p>
-                                        )
-                                    )}
-                                </div>
-                            </div>
-                            <Choices
-                                value={choices[item.key]}
-                                canOverwrite={item.canOverwrite}
-                                onChange={(choice) => pick(item, choice)}
-                            />
-                        </li>
-                    );
-                })}
+            <ul className='mt-2 max-h-72 overflow-y-auto rounded-xl border border-border bg-card divide-y divide-border'>
+                {items.map((item) => (
+                    <ConflictRow
+                        key={item.key}
+                        item={item}
+                        value={choices[item.key]}
+                        onChange={(choice) => setChoices((picked) => ({ ...picked, [item.key]: choice }))}
+                    />
+                ))}
             </ul>
-            <div className={'mt-4 space-y-1.5 text-sm text-neutral-300'}>
-                {example && (
-                    <p>
-                        {__('"Keep both" saves the new one under a new name, for example')}{' '}
-                        <code className={'rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-neutral-100'}>
-                            {copyName(example.name.slice(example.name.lastIndexOf('/') + 1))}
-                        </code>
-                    </p>
-                )}
-                {note && <p className={'text-neutral-400'}>{note}</p>}
-            </div>
+            {prompt && <ConflictNotes prompt={prompt} />}
             <Dialog.Footer>
-                <Button.Text onClick={onCancel}>{cancelLabel}</Button.Text>
-                <Button disabled={remaining > 0} onClick={() => onConfirm(choices)}>
+                <Button.Text onClick={cancel}>{upload ? __('Cancel Upload') : __('Cancel Unarchive')}</Button.Text>
+                <Button disabled={remaining > 0} onClick={() => pending?.settle(choices)}>
                     {remaining > 0 ? __('{{count}} left to choose', { count: remaining }) : confirmLabel}
                 </Button>
             </Dialog.Footer>
         </Dialog>
     );
-};
+}

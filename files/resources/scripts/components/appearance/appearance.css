@@ -1,0 +1,60 @@
+/* Admin → Settings → Appearance: uploaded page/login backgrounds (AppearanceBackground.tsx). */
+html[data-appearance-background] {
+    background-color: var(--background);
+}
+
+/* The image layer sits behind the page, so the body must not paint over it. */
+html[data-appearance-background] body {
+    background: transparent;
+}
+
+[data-ui='appearance-background'] {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+[data-ui='appearance-background'] > [data-part='image'] {
+    position: absolute;
+    inset: 0;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+[data-ui='appearance-background'] > [data-part='image'][data-state='entering'] {
+    animation: appearance-background-fade 1.5s ease-in-out both;
+}
+
+/* Darkens the images so text stays readable; follows the scheme for page backgrounds. */
+[data-ui='appearance-background'] > [data-part='scrim'] {
+    position: absolute;
+    inset: 0;
+    --appearance-scrim: linear-gradient(
+        color-mix(in oklab, var(--background) 62%, transparent),
+        color-mix(in oklab, var(--background) 86%, transparent)
+    );
+    background: var(--appearance-scrim);
+}
+
+[data-ui='appearance-background'][data-target='login'] > [data-part='scrim'] {
+    --appearance-scrim: linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.7));
+}
+
+@keyframes appearance-background-fade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-ui='appearance-background'] > [data-part='image'][data-state='entering'] {
+        animation: none;
+    }
+}

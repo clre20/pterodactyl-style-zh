@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'daemon_connection_failed' => '與節點通訊時發生錯誤，回應代碼為 HTTP/:code。此錯誤已記錄。',
     'node' => [
@@ -13,16 +15,11 @@ return [
         'cidr_out_of_range' => 'CIDR 格式只允許 /25 到 /32 之間的遮罩。',
         'port_out_of_range' => '連接埠必須大於 1024 且小於或等於 65535。',
     ],
-    'nest' => [
-        'delete_has_servers' => '無法刪除仍有伺服器使用的巢組。',
-        'egg' => [
-            'delete_has_servers' => '無法刪除仍有伺服器使用的蛋。',
-            'invalid_copy_id' => '所選要複製腳本的蛋不存在，或本身也是複製其他蛋的腳本。',
-            'must_be_child' => '此蛋的「複製設定來源」必須是所選巢組中的選項。',
-            'has_children' => '此蛋是其他蛋的來源。請先刪除那些蛋，再刪除此蛋。',
-        ],
+    'egg' => [
+        'delete_has_servers' => '無法刪除仍有伺服器使用的蛋。',
+        'invalid_copy_id' => '所選要複製腳本的蛋不存在，或本身也是複製其他蛋的腳本。',
+        'has_children' => '此蛋是其他蛋的來源。請先刪除那些蛋，再刪除此蛋。',
         'variables' => [
-            'env_not_unique' => '環境變數 :name 在此蛋中必須是唯一的。',
             'reserved_name' => '環境變數 :name 受到保護，無法指派給變數。',
             'bad_validation_rule' => '驗證規則「:rule」不是有效的規則。',
         ],

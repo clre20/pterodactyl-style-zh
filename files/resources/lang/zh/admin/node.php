@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'validation' => [
         'fqdn_not_resolvable' => '提供的 FQDN 或 IP 位址無法解析為有效的 IP 位址。',

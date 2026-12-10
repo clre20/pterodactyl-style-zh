@@ -1,19 +1,31 @@
 import React from 'react';
-import ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import App from '@/components/App';
-import { setConfig } from 'react-hot-loader';
+import { queryClient } from '@/api/queryClient';
+import { bootAppearance } from '@/lib/appearance';
+import { syncThemeColorMeta } from '@/lib/theme';
+import { bootTheme } from '@/views/boot';
+import '@/router/view-transitions.css';
+import { followCurrentUserLanguage } from './i18n';
+import { watchForUpdates } from '@/lib/autoUpdate';
+import { router } from '@/router/router';
 
-// Enable language support.
-import './i18n';
+followCurrentUserLanguage(queryClient);
+watchForUpdates(router);
+bootAppearance();
+syncThemeColorMeta();
 
-// Reload onto a new build as soon as one is installed on the server.
-import './lib/autoUpdate';
+const container = document.getElementById('app');
 
-// Prevents page reloads while making component changes which
-// also avoids triggering constant loading indicators all over
-// the place in development.
-//
-// @see https://github.com/gaearon/react-hot-loader#hook-support
-setConfig({ reloadHooks: false });
+if (container) {
+    const root = createRoot(container);
 
-ReactDOM.render(<App />, document.getElementById('app'));
+    // Not a top-level await: one in the entry turns off the bundler's chunk merging for the whole build.
+    void bootTheme().then(() =>
+        root.render(
+            <React.StrictMode>
+                <App />
+            </React.StrictMode>
+        )
+    );
+}

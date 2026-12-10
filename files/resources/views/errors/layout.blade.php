@@ -1,19 +1,13 @@
 <!DOCTYPE html>
 @php
-    // This page must render even when the database or cache is down, so every
-    // lookup falls back to a safe default instead of throwing a second error.
+    // This page must render even when the database or cache is down, so it reads nothing but
+    // the config and the request's locale, and every lookup falls back to a safe default.
     try {
-        $glassVars = \Pterodactyl\Extensions\Themes\ThemeSettings::cssVariables();
+        $errorName = (string) config('app.name', 'Pterodactyl');
     } catch (\Throwable $e) {
-        $glassVars = '';
+        $errorName = 'Pterodactyl';
     }
-    try {
-        $glassLogo = \Pterodactyl\Extensions\Themes\Brand::logoUrl();
-    } catch (\Throwable $e) {
-        $glassLogo = null;
-    }
-    $glassName = config('app.name', 'Pterodactyl');
-    $glassTone = trim($__env->yieldContent('tone')) ?: 'accent';
+    $errorTone = trim($__env->yieldContent('tone')) ?: 'accent';
 @endphp
 <html lang="{{ app()->getLocale() === 'zh' ? 'zh-Hant' : 'en' }}">
 <head>
@@ -21,16 +15,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#070b14">
-    <title>@yield('code') · {{ $glassName }}</title>
-    @if($glassLogo)
-        <link rel="icon" href="{{ $glassLogo }}">
-    @else
-        <link rel="icon" type="image/png" href="/favicons/favicon-32x32.png" sizes="32x32">
-    @endif
-    <link rel="stylesheet" href="{{ \Pterodactyl\Extensions\Themes\Brand::asset('css/fonts.css') }}">
+    <title>@yield('code') · {{ $errorName }}</title>
+    <link rel="icon" type="image/png" href="/favicons/favicon-32x32.png" sizes="32x32">
     <style>
-        :root { --ac-a: 99 102 241; --ac-a-l: 129 140 248; --ac-b: 14 165 233; --ac-b-l: 62 183 237; --ac-c: 168 85 247; --primary-300: 177 179 248; }
-        {!! $glassVars !!}
+        :root { --ac-a: 99 102 241; --ac-a-l: 129 140 248; --ac-b: 14 165 233; --ac-b-l: 62 183 237; --ac-c: 168 85 247; --primary-300: 177 179 248; --card: #0d1220; }
         * { box-sizing: border-box; }
         html { background: #070b14; }
         body {
@@ -44,13 +32,13 @@
             background-attachment: fixed;
         }
         .brand { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 26px; color: #f4f6fb; font-size: 20px; font-weight: 600; text-decoration: none; }
-        .brand img, .brand span { width: 36px; height: 36px; border-radius: 10px; flex: none; }
-        .brand span { display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, rgb(var(--ac-a-l)), rgb(var(--ac-b-l))); color: #0b1020; font-weight: 800; }
+        .brand span { width: 36px; height: 36px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, rgb(var(--ac-a-l)), rgb(var(--ac-b-l))); color: #0b1020; font-weight: 800; }
         .card {
-            width: 100%; max-width: 760px; padding: 44px 44px; border-radius: 28px;
+            width: 100%; max-width: 760px; padding: 44px; border-radius: 28px;
             display: flex; align-items: center; gap: 40px;
             background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12);
             box-shadow: 0 24px 64px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .08);
+            -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
         }
         .error-art { width: 230px; flex: none; }
         .text { min-width: 0; text-align: left; }
@@ -79,15 +67,11 @@
 </head>
 <body>
     <a class="brand" href="/">
-        @if($glassLogo)
-            <img src="{{ $glassLogo }}" alt="">
-        @else
-            <span aria-hidden="true">Λ</span>
-        @endif
-        {{ $glassName }}
+        <span aria-hidden="true">{{ mb_strtoupper(mb_substr($errorName, 0, 1)) }}</span>
+        {{ $errorName }}
     </a>
-    <main class="card tone-{{ $glassTone }}">
-        @include('errors.art', ['art' => trim($__env->yieldContent('art')) ?: 'file'])
+    <main class="card tone-{{ $errorTone }}">
+        @include('errors.art', ['art' => trim($__env->yieldContent('art')) ?: 'server-error'])
         <div class="text">
             <p class="code">@yield('code')</p>
             <h1>@yield('title')</h1>
@@ -97,7 +81,6 @@
                     @yield('actions')
                 @else
                     <a class="btn btn-primary" href="/">{{ __('Back to the panel') }}</a>
-                    <button class="btn btn-ghost" type="button" onclick="history.back()">{{ __('Go back') }}</button>
                 @endif
             </div>
         </div>

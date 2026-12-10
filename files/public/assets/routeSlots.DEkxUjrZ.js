@@ -1,0 +1,1 @@
+import{$a as e,Ea as t,Ga as n}from"./theme.MxRNMuN_.js";var r=()=>{let r=n(),i=e({strict:!1});return{pathname:r.pathname,search:r.search,params:t(i)}};export{r as t};

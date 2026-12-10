@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'email' => '電子郵件',
     'email_address' => '電子郵件地址',

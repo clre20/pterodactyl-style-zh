@@ -1,0 +1,1 @@
+import{r as e}from"./chunk.QTnfLwEv.js";import{t}from"./jsx-runtime.C-P1bSr0.js";import"./sdk.AgCp05VR.js";import{n}from"./SubNavigation.B3nOnwpR.js";var r=e(t()),i=(e,t)=>(0,r.jsx)(n,{label:e.label,group:e.group,icon:e.extensionId===void 0?null:e.icon,badge:t.badge});export{i as t};

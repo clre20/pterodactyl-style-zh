@@ -1,16 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pterodactyl\Http\Requests\Api\Client\Account;
 
-use Pterodactyl\Models\User;
+use Pterodactyl\Actions\Users\CreateUser;
 use Pterodactyl\Http\Requests\Api\Client\ClientApiRequest;
 
 class UpdateLanguageRequest extends ClientApiRequest
 {
+    /**
+     * The language must be one the panel has translations for.
+     *
+     * @return ValidationRules
+     */
     public function rules(): array
     {
-        $rules = User::getRulesForUpdate($this->user());
-
-        return ['language' => $rules['language']];
+        return [
+            'language' => ['required', ...CreateUser::rules($this->user())['language']],
+        ];
     }
 }

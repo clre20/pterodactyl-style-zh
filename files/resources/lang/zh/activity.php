@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * Contains all of the translation strings for different activity log
  * events. These should be keyed by the value in front of the colon (:)
@@ -27,6 +29,9 @@ return [
         'account' => [
             'email-changed' => '已將電子郵件從 :old 變更為 :new',
             'password-changed' => '已變更密碼',
+            'avatar-changed' => '已變更頭像',
+            'avatar-deleted' => '已移除頭像',
+            'language-changed' => '已將語言從 :old 變更為 :new',
         ],
         'api-key' => [
             'create' => '已建立新的 API 金鑰 :identifier',
@@ -72,6 +77,8 @@ return [
         'file' => [
             'compress_one' => '已壓縮 :directory:files.0',
             'compress_other' => '已壓縮 :directory 中的 :count 個檔案',
+            'chmod_one' => '已將 :directory:files.0.file 的權限變更為 :files.0.mode',
+            'chmod_other' => '已變更 :directory 中 :count 個檔案的權限',
             'read' => '已查看 :file 的內容',
             'copy' => '已建立 :file 的副本',
             'create-directory' => '已建立資料夾 :directory:name',
@@ -128,6 +135,114 @@ return [
             'create' => '已新增子使用者 :email',
             'update' => '已更新子使用者 :email 的權限',
             'delete' => '已移除子使用者 :email',
+        ],
+    ],
+    'admin' => [
+        'api-key' => [
+            'create' => '已建立應用程式 API 金鑰 :identifier',
+            'update' => '已更新應用程式 API 金鑰 :identifier',
+            'delete' => '已刪除應用程式 API 金鑰 :identifier',
+        ],
+        'database-host' => [
+            'create' => '已建立資料庫主機 :name',
+            'update' => '已更新資料庫主機 :name',
+            'delete' => '已刪除資料庫主機 :name',
+        ],
+        'egg' => [
+            'create' => '已建立蛋 :name',
+            'update' => '已更新蛋 :name',
+            'delete' => '已刪除蛋 :name',
+            'import' => '已匯入蛋 :name',
+            'update-import' => '已透過匯入更新蛋 :name',
+            'scripts' => '已更新蛋 :name 的安裝腳本',
+            'tags' => '已更新蛋的標籤',
+            'tags_one' => '已將蛋的標籤設為 :tags.0',
+            'tags_other' => '已為蛋設定 :count 個標籤',
+        ],
+        'egg-variable' => [
+            'create' => '已建立蛋變數 :name',
+            'update' => '已更新蛋變數 :name',
+            'delete' => '已刪除蛋變數 :name',
+            'reorder' => '已重新排序蛋的變數',
+        ],
+        'location' => [
+            'create' => '已建立位置 :short',
+            'update' => '已更新位置 :short',
+            'delete' => '已刪除位置 :short',
+        ],
+        'mount' => [
+            'create' => '已建立掛載點 :name',
+            'update' => '已更新掛載點 :name',
+            'delete' => '已刪除掛載點 :name',
+            'attach-egg' => '已將掛載點附加到蛋 :eggs',
+            'attach-egg_one' => '已將 1 個蛋附加到掛載點',
+            'attach-egg_other' => '已將 :count 個蛋附加到掛載點',
+            'detach-egg' => '已將掛載點從蛋 :egg 卸離',
+            'attach-node' => '已將掛載點附加到節點 :nodes',
+            'attach-node_one' => '已將 1 個節點附加到掛載點',
+            'attach-node_other' => '已將 :count 個節點附加到掛載點',
+            'detach-node' => '已將掛載點從節點 :node 卸離',
+        ],
+        'node' => [
+            'create' => '已建立節點 :name',
+            'update' => '已更新節點 :name',
+            'delete' => '已刪除節點 :name',
+            'deploy-token' => '已為節點 :name 產生部署權杖',
+            'tags' => '已更新節點的蛋標籤',
+            'tags_one' => '已將節點的標籤設為 :tags.0',
+            'tags_other' => '已為節點設定 :count 個標籤',
+            'deployment-tags' => '已更新節點的部署標籤',
+            'deployment-tags_one' => '已將節點的部署標籤設為 :tags.0',
+            'deployment-tags_other' => '已為節點設定 :count 個部署標籤',
+        ],
+        'node-allocation' => [
+            'create' => '已在節點的 :address_count 個位址上新增 :ports_count 個連接埠',
+            'alias' => '已將連接埠別名設為 :alias',
+            'delete' => '已刪除 :address 上的連接埠 :port',
+            'delete-block' => '已刪除 :address 上所有未指派的連接埠',
+        ],
+        'server' => [
+            'create' => '已建立伺服器 :name',
+            'delete' => '已刪除伺服器 :name',
+            'details' => '已更新 :name 的基本資料',
+            'build' => '已更新 :name 的資源配置',
+            'startup' => '已更新 :name 的啟動設定',
+            'reinstall' => '已重新安裝 :name',
+            'rebuild' => '已觸發 :name 的容器重建',
+            'suspend' => '已停權 :name',
+            'unsuspend' => '已解除停權 :name',
+            'toggle-install' => '已切換 :name 的安裝狀態',
+            'transfer' => '已開始將 :name 轉移到節點 :node_id',
+            'mount' => '已將掛載點 :name 新增到伺服器',
+            'unmount' => '已從伺服器移除掛載點 :name',
+        ],
+        'server-backup' => [
+            'toggle-lock' => '已切換備份 :name 的鎖定狀態',
+        ],
+        'server-database' => [
+            'create' => '已建立資料庫 :name',
+            'delete' => '已刪除資料庫 :name',
+            'rotate-password' => '已更換資料庫 :name 的密碼',
+        ],
+        'tag' => [
+            'create' => '已建立標籤 :slug',
+            'update' => '已更新標籤 :slug',
+            'delete' => '已刪除標籤 :slug',
+        ],
+        'theme' => [
+            'activate' => '已啟用主題 :theme',
+            'reset' => '已將面板重設為經典主題',
+            'settings' => '已更新主題 :theme 的設定',
+            'image' => '已上傳主題 :theme 的 :setting 圖片',
+            'image-clear' => '已移除主題 :theme 的 :setting 圖片',
+        ],
+        'user' => [
+            'create' => '已建立使用者 :email',
+            'update' => '已更新使用者 :email',
+            'delete' => '已刪除使用者 :email',
+            'disable-2fa' => '已停用 :email 的雙重驗證',
+            'avatar-changed' => '已變更 :email 的頭像',
+            'avatar-deleted' => '已移除 :email 的頭像',
         ],
     ],
 ];

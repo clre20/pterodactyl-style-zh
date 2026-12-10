@@ -7,5 +7,5 @@
 @section('message', __('The panel is being updated and will be back shortly.'))
 
 @section('actions')
-    <a class="btn btn-primary" href="javascript:location.reload()">{{ __('Try again') }}</a>
+    <a class="btn btn-primary" href="">{{ __('Try again') }}</a>
 @endsection

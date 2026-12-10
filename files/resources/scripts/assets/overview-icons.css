@@ -1,0 +1,127 @@
+/*
+ * Egg server icons and admin overview styles.
+ *
+ * Font Awesome Free webfonts (SIL OFL 1.1, https://fontawesome.com/license/free) for the
+ * icons admins choose for eggs. Browsers only download a font once a glyph using it is
+ * drawn, so pages without custom egg icons never fetch them.
+ */
+@font-face {
+    font-family: 'Panel FA Solid';
+    font-style: normal;
+    font-weight: 900;
+    font-display: block;
+    src: url('./fonts/fa/fa-solid-900.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Panel FA Regular';
+    font-style: normal;
+    font-weight: 400;
+    font-display: block;
+    src: url('./fonts/fa/fa-regular-400.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Panel FA Brands';
+    font-style: normal;
+    font-weight: 400;
+    font-display: block;
+    src: url('./fonts/fa/fa-brands-400.woff2') format('woff2');
+}
+
+.fa-glyph {
+    display: inline-block;
+    width: 1.25em;
+    font-style: normal;
+    font-variant: normal;
+    line-height: 1;
+    text-align: center;
+    text-rendering: auto;
+    -webkit-font-smoothing: antialiased;
+}
+
+.fa-glyph[data-style='s'] {
+    font-family: 'Panel FA Solid';
+    font-weight: 900;
+}
+
+.fa-glyph[data-style='r'] {
+    font-family: 'Panel FA Regular';
+    font-weight: 400;
+}
+
+.fa-glyph[data-style='b'] {
+    font-family: 'Panel FA Brands';
+    font-weight: 400;
+}
+
+/*
+ * Server icons: each kind of server has its own colour; an admin-chosen colour on the
+ * egg is set inline as --server-icon-color. The tile tint is derived from the colour.
+ */
+[data-ui='server-icon'] {
+    --server-icon-color: #c4cbe0;
+    color: var(--server-icon-color);
+}
+
+[data-ui='server-icon'][data-kind='minecraft'] {
+    --server-icon-color: #6ee7b7;
+}
+
+[data-ui='server-icon'][data-kind='gpu'] {
+    --server-icon-color: #a5b4fc;
+}
+
+[data-ui='server-icon'][data-kind='game'] {
+    --server-icon-color: #f9a8d4;
+}
+
+[data-ui='server-icon'][data-kind='database'] {
+    --server-icon-color: #fdba74;
+}
+
+[data-ui='server-icon'][data-kind='web'] {
+    --server-icon-color: #67e8f9;
+}
+
+[data-ui='server-icon'][data-kind='code'] {
+    --server-icon-color: #fcd34d;
+}
+
+[data-ui='server-icon'][data-custom-color] {
+    --server-icon-color: var(--server-icon-custom);
+}
+
+[data-ui='server-icon'][data-part='tile'] {
+    --server-icon-tile: color-mix(in srgb, var(--server-icon-color) 14%, transparent);
+    background-color: var(--server-icon-tile);
+}
+
+[data-ui='server-icon'][data-kind='generic'][data-part='tile']:not([data-custom-color]) {
+    --server-icon-tile: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+/* Admin overview stat cards: the watermark icon colour of each resource. */
+[data-ui='admin-overview-stats'] [data-part='stat'] {
+    --overview-stat-color: #a5b4fc;
+}
+
+[data-ui='admin-overview-stats'] [data-part='stat'][data-stat='nodes'] {
+    --overview-stat-color: #67e8f9;
+}
+
+[data-ui='admin-overview-stats'] [data-part='stat'][data-stat='users'] {
+    --overview-stat-color: #c4b5fd;
+}
+
+[data-ui='admin-overview-stats'] [data-part='stat'][data-stat='eggs'] {
+    --overview-stat-color: #fcd34d;
+}
+
+[data-ui='admin-overview-stats'] [data-part='stat'][data-stat='locations'] {
+    --overview-stat-color: #6ee7b7;
+}
+
+[data-ui='admin-overview-stats'] [data-part='watermark'] {
+    color: var(--overview-stat-color);
+}

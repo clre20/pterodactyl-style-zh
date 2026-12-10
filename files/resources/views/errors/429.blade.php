@@ -7,5 +7,5 @@
 @section('message', __('You are sending requests too quickly. Wait a moment and try again.'))
 
 @section('actions')
-    <a class="btn btn-primary" href="javascript:location.reload()">{{ __('Try again') }}</a>
+    <a class="btn btn-primary" href="">{{ __('Try again') }}</a>
 @endsection

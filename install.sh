@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Glass theme + Traditional Chinese for Pterodactyl Panel 1.15.3 (also works on 1.15.2)
+# Glass theme + Traditional Chinese for Pterodactyl Panel 2.0.0
 # Usage: sudo bash install.sh [panel directory]   (default: /var/www/pterodactyl)
 #
 # Running it again over an earlier install updates the theme. The first backup stays
@@ -10,18 +10,25 @@ set -euo pipefail
 PANEL="${1:-/var/www/pterodactyl}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-MARKER="$PANEL/.glass-zh-new-files"
-RECORD="$PANEL/.glass-zh-backup"
 
 say() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m錯誤：\033[0m %s\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || die "請用 sudo 執行此腳本。"
 [ -f "$PANEL/artisan" ] || die "在 $PANEL 找不到面板，請在指令後面加上面板路徑。"
+# Absolute path: the script changes directory before it compares and copies files.
+PANEL="$(cd "$PANEL" && pwd)"
+MARKER="$PANEL/.glass-zh-new-files"
+RECORD="$PANEL/.glass-zh-backup"
 
-VERSION="$(grep -oP "'version' => '\K[^']+" "$PANEL/config/app.php" || true)"
-if [ "$VERSION" != "1.15.3" ] && [ "$VERSION" != "1.15.2" ]; then
-    echo "此更新包是為面板 1.15.3 製作的（也支援 1.15.2），偵測到的版本是：${VERSION:-未知}"
+# sed rather than grep -P: BusyBox grep (Alpine, the official panel image) has no -P.
+VERSION="$(sed -n "/'version' => '/{s/.*'version' => '\([^']*\)'.*/\1/p;q;}" "$PANEL/config/app.php" || true)"
+VERSION="${VERSION#v}"
+if [ "$VERSION" != "2.0.0" ]; then
+    echo "此更新包是為面板 2.0.0 製作的，偵測到的版本是：${VERSION:-未知}"
+    case "$VERSION" in
+        1.*) die "1.x 面板請先依官方〈Upgrading From 1.x〉升級到 2.0.0，或改用本主題的 1.15.3 版。" ;;
+    esac
     read -r -p "仍要繼續嗎？[y/N] " ok
     [[ "$ok" =~ ^[Yy]$ ]] || exit 1
 fi
@@ -30,9 +37,11 @@ fi
 ORIGINAL=""
 if [ -f "$RECORD" ] && [ -f "$(cat "$RECORD")" ]; then
     ORIGINAL="$(cat "$RECORD")"
-elif [ -f "$MARKER" ]; then
-    ORIGINAL="$(ls -1 "$(dirname "$PANEL")"/pterodactyl-backup-*.tar.gz 2>/dev/null | sort | head -n 1 || true)"
 fi
+
+# Built panel assets are swapped as a whole; extensions keep their own builds in
+# public/assets/extensions, which is never touched.
+core_assets() { (cd "$PANEL" && find public/assets -mindepth 1 -maxdepth 1 ! -name extensions 2>/dev/null) || true; }
 
 cd "$HERE/files"
 mapfile -t FILES < <(find . -type f ! -path './public/assets/*' | sed 's#^\./##' | sort)
@@ -45,7 +54,8 @@ if [ -z "$ORIGINAL" ]; then
     for f in "${FILES[@]}"; do
         if [ -e "$PANEL/$f" ]; then EXISTING+=("$f"); else NEW+=("$f"); fi
     done
-    (cd "$PANEL" && tar czf "$BACKUP" "${EXISTING[@]}" public/assets)
+    mapfile -t ASSETS < <(core_assets)
+    (cd "$PANEL" && tar czf "$BACKUP" "${EXISTING[@]}" "${ASSETS[@]}")
     printf '%s\n' "${NEW[@]}" > "$BACKUP.new-files"
 else
     BACKUP="$ORIGINAL"
@@ -66,24 +76,25 @@ else
 fi
 
 say "安裝新檔案"
-rm -rf "$PANEL/public/assets"
+mapfile -t ASSETS < <(core_assets)
+for a in "${ASSETS[@]}"; do rm -rf "${PANEL:?}/$a"; done
 cp -a "$HERE/files/." "$PANEL/"
 if [ -f "$BACKUP.new-files" ]; then cp "$BACKUP.new-files" "$MARKER"; else : > "$MARKER"; fi
 echo "$BACKUP" > "$RECORD"
 
-# Folder for the logo uploaded from 系統設定 → 標誌; the web server must be able to write here.
-mkdir -p "$PANEL/public/brand"
-OWNER="$(stat -c '%U:%G' "$PANEL/artisan")"
-chown -R "$OWNER" "$PANEL/app" "$PANEL/resources" "$PANEL/routes" "$PANEL/public" "$MARKER" "$RECORD"
+# Numeric ids: files extracted as root keep the release's uid, which often has no user name.
+OWNER="$(stat -c '%u:%g' "$PANEL/artisan")"
+chown -R "$OWNER" "$PANEL/app" "$PANEL/config" "$PANEL/database" "$PANEL/resources" "$PANEL/routes" "$PANEL/public" "$MARKER" "$RECORD"
 
 say "清除面板快取"
 cd "$PANEL"
 php artisan optimize:clear >/dev/null
-php artisan view:clear >/dev/null
 
-# Table for per-user server quotas (系統設定 → 額度). restore.sh removes it again.
 say "更新資料庫"
 php artisan migrate --force
+
+# Uploaded backgrounds are served from the public disk.
+[ -e public/storage ] || php artisan storage:link >/dev/null 2>&1 || true
 
 if [ -z "$ORIGINAL" ]; then
     echo
@@ -102,6 +113,13 @@ fi
 
 if systemctl list-units --type=service --all 2>/dev/null | grep -q pteroq; then
     systemctl restart pteroq || true
+fi
+
+# Usage statistics are collected by the Laravel scheduler every minute.
+if ! (crontab -l -u "$(stat -c '%U' "$PANEL/artisan")" 2>/dev/null; crontab -l 2>/dev/null; cat /etc/crontab /etc/cron.d/* 2>/dev/null) | grep -q "schedule:run"; then
+    echo
+    printf '\033[1;33m注意：\033[0m 沒有找到面板排程（schedule:run）。用量統計需要它每分鐘執行，請加入 crontab：\n'
+    echo "    * * * * * php $PANEL/artisan schedule:run >> /dev/null 2>&1"
 fi
 
 echo

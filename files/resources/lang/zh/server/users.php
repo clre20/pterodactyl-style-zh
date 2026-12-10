@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'permissions' => [
         'websocket_*' => '允許存取此伺服器的 WebSocket。',

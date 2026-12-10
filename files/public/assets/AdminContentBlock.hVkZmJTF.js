@@ -1,0 +1,1 @@
+import{r as e}from"./chunk.QTnfLwEv.js";import{t}from"./jsx-runtime.C-P1bSr0.js";import{st as n}from"./alert.UEQ0a7iI.js";import{t as r}from"./PageHeading.pAGc8NCy.js";var i=e(t()),a=({heading:e,description:t,children:a,...o})=>(0,i.jsxs)(n,{...o,children:[(0,i.jsx)(r,{title:e,description:t}),a]});export{a as t};

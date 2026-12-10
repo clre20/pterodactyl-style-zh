@@ -1,111 +1,126 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pterodactyl\Http\Controllers\Api\Client;
 
-use Illuminate\Http\Request;
-use Pterodactyl\Models\Node;
-use Pterodactyl\Models\Server;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Pterodactyl\Repositories\Wings\DaemonServerRepository;
+use Pterodactyl\Contracts\Servers\ReadsServerState;
+use Pterodactyl\Exceptions\Http\Connection\DaemonConnectionException;
+use Pterodactyl\Exceptions\Http\Server\ServerStateConflictException;
+use Pterodactyl\Models\Server;
+use Throwable;
 
 /**
- * Live usage of several servers in one request, for the server list.
+ * Live usage of several servers in one request, for the dashboard's trend lines.
  *
- * Wings reports every server on a node in a single call, so the panel asks each node
- * once and keeps the answer for two seconds. A list of twenty servers therefore costs
- * one request to the panel and one per node, instead of twenty of each.
+ * The dashboard asks for every server on the page at once instead of opening one request per
+ * server. Each reading goes through ReadsServerState, so it shares the per-server cache with the
+ * single server resources endpoint, and the whole answer is kept for a few seconds per user.
  */
 class ResourceOverviewController extends ClientApiController
 {
-    private const TTL = 2;
+    /** Servers one request may ask for; the dashboard shows at most 50 per page. */
+    private const int MAX_SERVERS = 50;
 
-    public function __construct(private DaemonServerRepository $repository)
-    {
-        parent::__construct();
-    }
+    private const int CACHE_SECONDS = 10;
 
-    public function __invoke(Request $request): JsonResponse
+    /** A node that could not be reached is skipped for this long, so a poll never waits on it twice. */
+    private const int NODE_DOWN_SECONDS = 15;
+
+    public function __invoke(Request $request, ReadsServerState $state): JsonResponse
     {
-        $user = $request->user();
-        $uuids = array_slice(array_filter((array) $request->query('uuids', []), 'is_string'), 0, 100);
-        if (empty($uuids)) {
+        $user = $this->authenticatedUser($request);
+
+        $uuids = collect((array) $request->query('uuids', []))
+            ->filter(fn ($uuid): bool => is_string($uuid) && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $uuid) === 1)
+            ->map(fn (string $uuid): string => mb_strtolower($uuid))
+            ->unique()
+            ->sort()
+            ->take(self::MAX_SERVERS)
+            ->values()
+            ->all();
+
+        if ($uuids === []) {
             return new JsonResponse(['data' => (object) []]);
         }
 
-        $query = Server::query()->with('node')->whereIn('servers.uuid', $uuids);
-        if (!$user->root_admin) {
-            $query->whereIn('servers.id', $user->accessibleServers()->pluck('id')->all());
-        }
+        $key = sprintf('client-tools:resources:%d:%s', $user->id, hash('sha256', implode(',', $uuids)));
 
-        $data = [];
-        foreach ($query->get()->groupBy('node_id') as $servers) {
-            $onNode = $this->node($servers->first()->node);
-            foreach ($servers as $server) {
-                $details = $onNode[$server->uuid] ?? ($onNode === null ? null : $this->single($server));
-                if ($details === null) {
-                    continue;
-                }
-                $u = $details['utilization'] ?? [];
-                $data[$server->uuid] = [
-                    'current_state' => $details['state'] ?? 'offline',
-                    'is_suspended' => (bool) ($details['is_suspended'] ?? false),
-                    'resources' => [
-                        'memory_bytes' => (int) ($u['memory_bytes'] ?? 0),
-                        'cpu_absolute' => (float) ($u['cpu_absolute'] ?? 0),
-                        'disk_bytes' => (int) ($u['disk_bytes'] ?? 0),
-                        'network_rx_bytes' => (int) ($u['network']['rx_bytes'] ?? 0),
-                        'network_tx_bytes' => (int) ($u['network']['tx_bytes'] ?? 0),
-                        'uptime' => (int) ($u['uptime'] ?? 0),
-                    ],
-                ];
+        $data = Cache::remember($key, now()->addSeconds(self::CACHE_SECONDS), function () use ($user, $uuids, $state): array {
+            $query = Server::query()->with(['node', 'transfer'])->whereIn('servers.uuid', $uuids);
+
+            // Root admins may read any server, as on the single server endpoint; everyone else
+            // only the servers they own or are a subuser of.
+            if (! $user->root_admin) {
+                $query->whereIn('servers.id', $user->accessibleServers()->pluck('id')->all());
             }
-        }
+
+            $result = [];
+            foreach ($query->limit(self::MAX_SERVERS)->get() as $server) {
+                $reading = $this->read($server, $state);
+                if ($reading !== null) {
+                    $result[$server->uuid] = $reading;
+                }
+            }
+
+            return $result;
+        });
 
         return new JsonResponse(['data' => (object) $data]);
     }
 
     /**
-     * Every server on a node keyed by uuid, or null when the node cannot be reached.
-     * A node that is down is remembered a little longer so it is not asked again on every poll.
+     * The server's usage in the shape of the stats resource, or null when there is nothing to
+     * report: the server is suspended, installing, transferring or restoring, or Wings is down.
+     *
+     * @return array<string, mixed>|null
      */
-    private function node(Node $node): ?array
+    private function read(Server $server, ReadsServerState $state): ?array
     {
-        $key = "glass:node-resources:$node->id";
-        $cached = Cache::get($key);
-        if ($cached !== null) {
-            return $cached === false ? null : $cached;
+        try {
+            $server->validateCurrentState();
+        } catch (ServerStateConflictException) {
+            return null;
+        }
+
+        $nodeDown = "client-tools:node-down:$server->node_id";
+        if (Cache::has($nodeDown)) {
+            return null;
         }
 
         try {
-            $response = $this->repository->setNode($node)->getHttpClient()->get('/api/servers', ['timeout' => 4, 'connect_timeout' => 2]);
-            $list = json_decode($response->getBody()->__toString(), true);
-            $map = [];
-            foreach (is_array($list) ? $list : [] as $entry) {
-                $uuid = $entry['configuration']['uuid'] ?? null;
-                if (is_string($uuid)) {
-                    $map[$uuid] = ['state' => $entry['state'] ?? null, 'is_suspended' => $entry['is_suspended'] ?? false, 'utilization' => $entry['utilization'] ?? []];
-                }
+            $reading = $state->read($server);
+        } catch (Throwable $exception) {
+            // Only a node that cannot be reached at all is skipped; an error about one server
+            // (a 4xx from Wings, a malformed answer) must not hide the node's other servers.
+            if ($this->unreachable($exception)) {
+                Cache::put($nodeDown, true, now()->addSeconds(self::NODE_DOWN_SECONDS));
             }
-            Cache::put($key, $map, self::TTL);
-
-            return $map;
-        } catch (\Throwable) {
-            Cache::put($key, false, 10);
 
             return null;
         }
+
+        return [
+            'current_state' => $reading->state,
+            'is_suspended' => $reading->isSuspended,
+            'resources' => [
+                'memory_bytes' => $reading->memoryBytes,
+                'cpu_absolute' => $reading->cpuAbsolute,
+                'disk_bytes' => $reading->diskBytes,
+                'network_rx_bytes' => $reading->networkRxBytes,
+                'network_tx_bytes' => $reading->networkTxBytes,
+                'uptime' => $reading->uptime,
+            ],
+        ];
     }
 
-    /** A server the node's list did not include: ask for it alone. */
-    private function single(Server $server): ?array
+    private function unreachable(Throwable $exception): bool
     {
-        return Cache::remember("glass:server-resources:$server->uuid", self::TTL, function () use ($server) {
-            try {
-                return $this->repository->setServer($server)->getDetails();
-            } catch (\Throwable) {
-                return ['state' => 'offline', 'utilization' => []];
-            }
-        });
+        return $exception instanceof ConnectionException
+            || ($exception instanceof DaemonConnectionException && $exception->getPrevious() instanceof ConnectionException);
     }
 }

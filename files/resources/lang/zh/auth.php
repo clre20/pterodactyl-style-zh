@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'sign_in' => '登入',
     'go_to_login' => '前往登入',
     'failed' => '找不到符合此帳號密碼的帳戶。',
+    'password' => '提供的密碼不正確。',
 
     'forgot_password' => [
         'label' => '忘記密碼？',
@@ -23,5 +26,4 @@ return [
 
     'throttle' => '登入嘗試次數過多，請在 :seconds 秒後再試。',
     'password_requirements' => '密碼長度至少需要 8 個字元，且不要與其他網站共用。',
-    '2fa_must_be_enabled' => '管理員要求您的帳戶必須啟用雙重驗證才能使用面板。',
 ];

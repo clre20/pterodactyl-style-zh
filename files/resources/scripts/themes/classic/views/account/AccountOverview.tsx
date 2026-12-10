@@ -1,0 +1,35 @@
+import { Alert, cn, PageContentBlock, PageHeading, __ } from '@/sdk';
+import { Slot, View, type ViewProps } from '@/sdk/theme';
+import { LanguageCard } from '../shared/LanguageSwitcher';
+
+const CARD_WIDTH = 'w-full sm:w-[calc(50%_-_1rem)] md:w-auto md:flex-1';
+
+export default function AccountOverview({ model, className }: ViewProps<'page.account.overview'>) {
+    return (
+        <PageContentBlock title={__('Account Overview')} className={className}>
+            <PageHeading
+                title={__('Account')}
+                description={__('Manage your profile, credentials, and account security.')}
+            />
+            {model.twoFactorRequired && (
+                <Alert title={__('2-Factor Required')} type='danger'>
+                    {__('Your account must have two-factor authentication enabled in order to continue.')}
+                </Alert>
+            )}
+            <Slot name='account.overview.before' />
+            <div className={cn('flex flex-wrap lg:grid lg:grid-cols-3 mb-10', model.twoFactorRequired && 'mt-4')}>
+                <View name='account.password' className={CARD_WIDTH} />
+                <View name='account.email' className={cn(CARD_WIDTH, 'mt-8 sm:mt-0 sm:ml-8')} />
+                <View name='account.twoFactor' className={cn(CARD_WIDTH, 'mt-8 md:mt-0 md:ml-8')} />
+            </div>
+            <div className='flex flex-wrap lg:grid lg:grid-cols-3 mb-10'>
+                {model.userAvatarsEnabled && <View name='account.avatar' className={CARD_WIDTH} />}
+                <LanguageCard
+                    model={model.language}
+                    className={cn(CARD_WIDTH, model.userAvatarsEnabled && 'mt-8 sm:mt-0 sm:ml-8')}
+                />
+            </div>
+            <Slot name='account.overview.after' />
+        </PageContentBlock>
+    );
+}

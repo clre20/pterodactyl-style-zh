@@ -1,0 +1,1 @@
+import{f as e,h as t,o as n,p as r}from"./client.gen.B7d2yez-.js";import{Z as i}from"./theme.MxRNMuN_.js";import{t as a}from"./useMutation.CS8F3eE-.js";var o=e=>{t(e),e!==r&&window.location.reload()},s=()=>a({mutationFn:async e=>(await n.put(`/api/client/account/language`,{language:e}),e),onSuccess:e=>o(e),onError:t=>i(t,e(`Unable to update language`))});export{s as n,o as t};

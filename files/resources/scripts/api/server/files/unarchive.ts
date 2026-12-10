@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-properties -- the OpenAPI client has not been regenerated for this pterodactyl-style-zh route yet (npm run api:refresh needs the Scribe docs build). */
 import http from '@/api/http';
 
 export type ConflictChoice = 'overwrite' | 'keep' | 'skip';
@@ -18,19 +19,34 @@ export interface UnarchiveResult {
     conflicts: UnarchiveConflict[];
 }
 
+interface RawConflict {
+    path: string;
+    is_file: boolean;
+    size: number;
+    existing_is_file: boolean;
+    existing_size: number;
+    can_overwrite: boolean;
+}
+
 const timeout = {
     timeout: 300000,
     timeoutErrorMessage:
         'It looks like this archive is taking a long time to be unarchived. Once completed the unarchived files will appear.',
 };
 
+const url = (uuid: string, action = '') => `/api/client/servers/${uuid}/files/unarchive${action}`;
+
 /** Extracts an archive; returns the clashes instead of replacing anything. */
 export const startUnarchive = async (uuid: string, directory: string, file: string): Promise<UnarchiveResult> => {
-    const { data } = await http.post(`/api/client/servers/${uuid}/files/unarchive`, { root: directory, file }, timeout);
+    const { data } = await http.post<{ attributes: { token: string | null; conflicts?: RawConflict[] } }>(
+        url(uuid),
+        { root: directory, file },
+        timeout
+    );
 
     return {
         token: data.attributes.token,
-        conflicts: (data.attributes.conflicts || []).map((c: any) => ({
+        conflicts: (data.attributes.conflicts ?? []).map((c) => ({
             path: c.path,
             isFile: c.is_file,
             size: c.size,
@@ -49,7 +65,7 @@ export const resolveUnarchive = async (
     choices: Record<string, ConflictChoice>
 ): Promise<void> => {
     await http.post(
-        `/api/client/servers/${uuid}/files/unarchive/resolve`,
+        url(uuid, '/resolve'),
         {
             root: directory,
             file,
@@ -61,5 +77,5 @@ export const resolveUnarchive = async (
 };
 
 export const cancelUnarchive = async (uuid: string, directory: string, token: string): Promise<void> => {
-    await http.post(`/api/client/servers/${uuid}/files/unarchive/cancel`, { root: directory, token });
+    await http.post(url(uuid, '/cancel'), { root: directory, token });
 };

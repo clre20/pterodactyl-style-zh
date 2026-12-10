@@ -1,4 +1,4 @@
-{{-- Animated line drawings for the error pages. Generated with resources/scripts/components/elements/ErrorArt.tsx. --}}
+{{-- Animated line drawings for the error pages. Generated with resources/scripts/components/client-tools/ErrorArt.tsx. --}}
 @php
     $glassArt = in_array($art ?? '', ['sign-in', 'forbidden', 'unplugged', 'expired', 'rate-limit', 'server-error', 'maintenance'], true) ? $art : 'server-error';
 @endphp
