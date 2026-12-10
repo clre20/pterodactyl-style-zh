@@ -1,1 +1,0 @@
-import{r as e}from"./chunk.QTnfLwEv.js";import{Ia as t,Pa as n}from"./theme.MxRNMuN_.js";import{t as r}from"./jsx-runtime.C-P1bSr0.js";var i=e(r());function a({tone:e=`neutral`,size:n=`md`,variant:r=`solid`,className:a,...o}){return(0,i.jsx)(`span`,{...t(`Badge`,{tone:e,size:n,variant:r})(`root`,a),...o})}var o=n(`Badge`,a);export{o as t};

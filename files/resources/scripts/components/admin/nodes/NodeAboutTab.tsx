@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { bytesRatioToString, mbToBytes } from '@/lib/formatters';
+import { HardDrive, MemoryStick, Server, type LucideIcon } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { deleteAdminNodeInput, type NodeUtilization } from '@/api/admin/nodes/queries';
 import { useAdminVersion } from '@/api/admin/version/queries';
@@ -7,28 +7,11 @@ import { useAdminNodeSystemInformation, useAdminNodeUtilization, useDeleteAdminN
 import { useNodeDetail } from '@/components/admin/nodes/useNodeDetail';
 import TitledGreyBox from '@/components/elements/TitledGreyBox';
 import Code from '@/components/elements/Code';
-import ProgressBar from '@/components/elements/ProgressBar';
-import type { UiTone } from '@/themes/skins';
+import { RingGauge, Watermark, WatermarkCard, type RingGaugeColor } from '@/sdk';
 import Spinner from '@/components/elements/Spinner';
 import Button from '@/components/elements/Button';
 import { Dialog } from '@/components/elements/dialog';
 import { __ } from '@/i18n';
-
-const usageTone = (metric: NodeUtilization['memory'] | undefined): UiTone => {
-    if (!metric) {
-        return 'neutral';
-    }
-
-    if (metric.css === 'red') {
-        return 'danger';
-    }
-
-    if (metric.css === 'yellow') {
-        return 'warning';
-    }
-
-    return 'success';
-};
 
 type SystemInformation = NonNullable<ReturnType<typeof useAdminNodeSystemInformation>['data']>;
 
@@ -50,29 +33,40 @@ const SystemInformationValue = ({ info, error, children }: SystemInformationValu
     return children(info);
 };
 
-const megabytes = (formatted: string): number => Number(formatted.replaceAll(',', ''));
+interface AllocationGaugeProps {
+    title: string;
+    metric: NodeUtilization['memory'] | undefined;
+    color: RingGaugeColor;
+    icon: LucideIcon;
+}
 
-const UsageBox = ({ title, metric }: { title: string; metric: NodeUtilization['memory'] | undefined }) => {
-    const percent = metric ? Math.min(metric.percent, 100) : 0;
-
-    return (
-        <TitledGreyBox title={title}>
-            <p className='text-sm text-foreground'>
-                {metric ? (
-                    bytesRatioToString(mbToBytes(megabytes(metric.value)), mbToBytes(megabytes(metric.max)))
-                ) : (
-                    <Spinner size='small' />
-                )}
-            </p>
-            <ProgressBar
-                value={percent}
-                tone={usageTone(metric)}
-                label={__('{{title}} usage', { title })}
-                className='mt-2'
-            />
-        </TitledGreyBox>
-    );
-};
+/** What the node's servers were given against its capacity; past 100% means overallocated. */
+const AllocationGauge = ({ title, metric, color, icon }: AllocationGaugeProps) => (
+    <div data-part='allocation' className='relative flex items-center gap-4 overflow-hidden px-4 py-4 sm:px-5'>
+        <Watermark icon={icon} tone={color} faint />
+        <RingGauge
+            percent={metric ? metric.percent : null}
+            color={color}
+            size={92}
+            stroke={11}
+            label={metric ? `${title} ${Math.round(metric.percent)}%` : title}
+            className='relative'
+        />
+        <div className='relative min-w-0'>
+            <p className='text-xs text-muted-foreground'>{title}</p>
+            {metric ? (
+                <>
+                    <p className='mt-0.5 text-xl font-semibold text-foreground tabular-nums'>{metric.value} MiB</p>
+                    <p className='text-xs text-muted-foreground tabular-nums'>
+                        {__('of {{total}}', { total: `${metric.max} MiB` })}
+                    </p>
+                </>
+            ) : (
+                <Spinner size='small' />
+            )}
+        </div>
+    </div>
+);
 
 export default function NodeAboutTab() {
     const { node } = useNodeDetail();
@@ -178,14 +172,32 @@ export default function NodeAboutTab() {
                         <p className='text-sm text-warning'>{__('This node is currently under maintenance.')}</p>
                     </TitledGreyBox>
                 )}
-                <UsageBox title={__('Disk Space Allocated')} metric={utilization?.disk} />
-                <UsageBox title={__('Memory Allocated')} metric={utilization?.memory} />
-                <TitledGreyBox title={__('Total Servers')}>
-                    <p className='text-2xl text-foreground font-medium'>{attributes.servers_count}</p>
-                    <p className='text-sm text-muted-foreground'>
-                        {__('See the Servers tab for the full server list.')}
-                    </p>
-                </TitledGreyBox>
+                <WatermarkCard title={__('At a Glance')} bodyClassName='p-0 sm:p-0'>
+                    <div data-ui='admin-node-glance' className='divide-y divide-border'>
+                        <AllocationGauge
+                            title={__('Disk Space Allocated')}
+                            metric={utilization?.disk}
+                            color='cyan'
+                            icon={HardDrive}
+                        />
+                        <AllocationGauge
+                            title={__('Memory Allocated')}
+                            metric={utilization?.memory}
+                            color='accent'
+                            icon={MemoryStick}
+                        />
+                        <div data-part='servers' className='relative overflow-hidden px-4 py-4 sm:px-5'>
+                            <Watermark icon={Server} tone='primary' faint />
+                            <p className='relative text-sm text-muted-foreground'>{__('Total Servers')}</p>
+                            <p className='relative mt-1 text-3xl font-semibold text-foreground tabular-nums'>
+                                {attributes.servers_count}
+                            </p>
+                            <p className='relative mt-1 text-xs text-muted-foreground'>
+                                {__('See the Servers tab for the full server list.')}
+                            </p>
+                        </div>
+                    </div>
+                </WatermarkCard>
             </div>
         </div>
     );

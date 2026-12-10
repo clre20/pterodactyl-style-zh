@@ -1,4 +1,4 @@
-import { Server as ServerIcon } from 'lucide-react';
+import { CircleCheck, CircleStop, Server as ServerIcon } from 'lucide-react';
 import {
     cn,
     Empty,
@@ -13,9 +13,10 @@ import {
     Pagination,
     ServerListTools,
     SkeletonList,
+    StatTile,
     Switch,
+    type ServerRowTools,
 } from '@/sdk';
-import type { ReactNode } from 'react';
 import { Slot, View, type ServerListItem, type ServerListModel, type UiTone, type ViewProps } from '@/sdk/theme';
 import { __ } from '@/sdk';
 
@@ -28,24 +29,65 @@ function status({ state }: ServerListItem): UiTone {
     return state.power === 'running' ? 'success' : 'warning';
 }
 
-function ServerRow({ item, tools, className }: { item: ServerListItem; tools?: ReactNode; className?: string }) {
+/**
+ * A server as one row card: the card lays itself out by the row's width, in one line on a wide
+ * row and stacked in a grid cell or on a phone. The pin and trend buttons sit at the row's edge.
+ */
+function ServerRow({ item, tools }: { item: ServerListItem; tools: ServerRowTools }) {
     const { server } = item;
 
     return (
         <ListRow
             destination={{ to: '/server/$id', params: { id: item.identifier } }}
             aria-label={item.name}
-            status={status(item)}
-            className={cn('grid grid-cols-12 gap-4', className)}
+            // The state as an attribute only (assets/glass.css sweeps a starting row's edge): the pill
+            // beside the name already shows it, so the row draws no status dot of its own.
+            data-status={status(item)}
+            className={cn('flex-col items-stretch gap-3 px-4 py-3.5', tools.view === 'card' && 'h-full')}
         >
             <Slot name='dashboard.serverRow.before' data={server} />
-            <div className='col-span-12'>
-                <View name='dashboard.serverCard' server={server} />
+            <div className='@container relative flex w-full min-w-0 items-center gap-2'>
+                <div className='min-w-0 flex-1'>
+                    <View name='dashboard.serverCard' server={server} />
+                </div>
+                {/* Beside the identity's top line when stacked, so the metrics keep the full width. */}
+                <div className='absolute -top-1 -right-1.5 flex items-center gap-0.5 @3xl:static @3xl:-mr-1.5 @3xl:shrink-0'>
+                    {tools.actions}
+                </div>
             </div>
-            {tools && <div className='col-span-12'>{tools}</div>}
+            {tools.trend}
             <Slot name='dashboard.serverRow.metrics.after' data={server} />
             <Slot name='dashboard.serverRow.after' data={server} />
         </ListRow>
+    );
+}
+
+/** Running, stopped and all servers, above the list. */
+function Totals({ totals }: { totals: ServerListModel['totals'] }) {
+    return (
+        <div className='mb-6 grid grid-cols-3 gap-2 sm:gap-4'>
+            <StatTile
+                label={__('Running')}
+                value={totals.runningOnPage}
+                icon={CircleCheck}
+                tone='success'
+                className='max-sm:px-3 max-sm:py-3'
+            />
+            <StatTile
+                label={__('Stopped')}
+                value={totals.offlineOnPage}
+                icon={CircleStop}
+                tone='danger'
+                className='max-sm:px-3 max-sm:py-3'
+            />
+            <StatTile
+                label={__('Total')}
+                value={totals.servers}
+                icon={ServerIcon}
+                tone='primary'
+                className='max-sm:px-3 max-sm:py-3'
+            />
+        </div>
     );
 }
 
@@ -81,8 +123,8 @@ export default function ServerList({ model, className }: ViewProps<'dashboard.se
     return (
         <div className={className}>
             <PageHeading
-                title={__('Servers')}
-                className='mb-4'
+                title={__('Welcome back, {{name}}', { name: model.username })}
+                className='mb-5'
                 actions={
                     model.canViewOthers && (
                         <Switch
@@ -96,6 +138,7 @@ export default function ServerList({ model, className }: ViewProps<'dashboard.se
                 }
             />
             <Slot name='dashboard.before' />
+            {pagination && <Totals totals={model.totals} />}
             {pagination ? (
                 <Pagination
                     data={{
@@ -116,9 +159,7 @@ export default function ServerList({ model, className }: ViewProps<'dashboard.se
                         items.length > 0 ? (
                             <ServerListTools
                                 items={items}
-                                renderRow={(item, tools, rowClassName) => (
-                                    <ServerRow item={item} tools={tools} className={rowClassName} />
-                                )}
+                                renderRow={(item, tools) => <ServerRow item={item} tools={tools} />}
                             />
                         ) : (
                             <NoServers model={model} />

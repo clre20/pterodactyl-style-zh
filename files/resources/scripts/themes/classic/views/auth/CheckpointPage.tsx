@@ -1,14 +1,14 @@
-import { Button, PanelLink, __ } from '@/sdk';
+import { Button, cn, PanelLink, __ } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
 import { TextField } from '../shared/fields';
-import AuthCard, { authLinkClass } from './AuthCard';
+import AuthCard, { authButtonClass, authLinkClass } from './AuthCard';
 
 export default function CheckpointPage({ model, className }: ViewProps<'page.auth.checkpoint'>) {
     const { recovery } = model;
 
     return (
         <AuthCard title={__('Device Checkpoint')} submit={model.submit} className={className}>
-            <div className='mt-6'>
+            <div>
                 <TextField
                     field={model.fields.code}
                     light
@@ -24,7 +24,13 @@ export default function CheckpointPage({ model, className }: ViewProps<'page.aut
                 />
             </div>
             <div className='mt-6'>
-                <Button type='submit' size='xlarge' disabled={!model.canSubmit} isLoading={model.submitting}>
+                <Button
+                    type='submit'
+                    size='xlarge'
+                    className={authButtonClass}
+                    disabled={!model.canSubmit}
+                    isLoading={model.submitting}
+                >
                     {__('Continue')}
                 </Button>
             </div>
@@ -32,7 +38,7 @@ export default function CheckpointPage({ model, className }: ViewProps<'page.aut
                 <button
                     type='button'
                     onClick={model.toggleRecovery}
-                    className='cursor-pointer appearance-none border-0 bg-transparent p-0 text-xs text-muted-foreground tracking-wide uppercase no-underline hover:text-foreground'
+                    className={cn('cursor-pointer appearance-none border-0 bg-transparent p-0', authLinkClass)}
                 >
                     {recovery ? __('I Have My Device') : __("I've Lost My Device")}
                 </button>

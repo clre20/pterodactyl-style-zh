@@ -18,6 +18,11 @@ export { default as ListRow, type ListRowProps } from "../components/elements/Li
 export { default as ServerEggIcon, type ServerEggIconProps } from "../components/elements/ServerEggIcon.js";
 export { default as Stat, type StatProps, type StatVariant } from "../components/elements/Stat.js";
 export { default as ChartCard, type ChartCardProps } from "../components/elements/ChartCard.js";
+export { default as StatusPill, statusPillPreset, type StatusPillLook, type StatusPillPreset, type StatusPillProps, type StatusPillTone, } from "../components/elements/StatusPill.js";
+export { default as RingGauge, ringGaugeLevel, type RingGaugeColor, type RingGaugeLevel, type RingGaugeProps, } from "../components/elements/RingGauge.js";
+export { default as Watermark, type WatermarkProps, type WatermarkTone } from "../components/elements/Watermark.js";
+export { default as WatermarkCard, type WatermarkCardProps } from "../components/elements/WatermarkCard.js";
+export { default as StatTile, type StatTileProps, type StatTileTone } from "../components/elements/StatTile.js";
 export { default as PageFooter, type PageFooterProps } from "../components/elements/PageFooter.js";
 export { default as Badge, type BadgeProps, type BadgeSize, type BadgeVariant } from "../components/elements/Badge.js";
 export { default as ProgressBar, type ProgressBarProps, type ProgressBarVariant, } from "../components/elements/ProgressBar.js";
@@ -72,7 +77,7 @@ export { useAppearance, type AnnouncementLevel, type AppearanceBootstrap, type B
 export { reloadInLanguage, useUpdateAccountLanguage } from "../api/account/language.js";
 export { default as QuotaPanel } from "../components/quota/QuotaPanel.js";
 export { default as ServerQuotaCards, FailedInstallDelete } from "../components/quota/ServerQuotaCards.js";
-export { default as ServerListTools, type ServerListToolsProps, } from "../components/client-tools/dashboard/ServerListTools.js";
+export { default as ServerListTools, type ServerListToolsProps, type ServerListViewMode, type ServerRowTools, } from "../components/client-tools/dashboard/ServerListTools.js";
 export { default as SkeletonList, type SkeletonListProps, type SkeletonVariant, } from "../components/client-tools/Skeleton.js";
 export { default as IllustratedScreen, type ErrorArtName, type IllustratedScreenProps, } from "../components/client-tools/IllustratedScreen.js";
 export { default as ConsoleToolbar } from "../components/client-tools/console/ConsoleToolbar.js";

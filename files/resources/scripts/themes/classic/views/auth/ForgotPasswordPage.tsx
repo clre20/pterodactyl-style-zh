@@ -1,7 +1,7 @@
 import { Button, PanelLink, __ } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
 import { TextField } from '../shared/fields';
-import AuthCard, { authLinkClass } from './AuthCard';
+import AuthCard, { authButtonClass, authLinkClass } from './AuthCard';
 
 export default function ForgotPasswordPage({ model, className }: ViewProps<'page.auth.password'>) {
     const { Captcha } = model;
@@ -15,7 +15,13 @@ export default function ForgotPasswordPage({ model, className }: ViewProps<'page
                 description={__('Enter your account email address to receive instructions on resetting your password.')}
             />
             <div className='mt-6'>
-                <Button type='submit' size='xlarge' disabled={!model.canSubmit} isLoading={model.submitting}>
+                <Button
+                    type='submit'
+                    size='xlarge'
+                    className={authButtonClass}
+                    disabled={!model.canSubmit}
+                    isLoading={model.submitting}
+                >
                     {__('Send Email')}
                 </Button>
             </div>

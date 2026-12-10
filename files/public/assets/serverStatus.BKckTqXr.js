@@ -1,0 +1,1 @@
+import{f as e}from"./client.gen.DVhtv2FZ.js";var t=new Set([`installing`,`install_failed`,`reinstall_failed`]),n=e(`This server is configured to skip its egg's install script. Reinstalling is not available until that setting is disabled.`),r=e=>e!==null&&t.has(e),i=(e,t)=>!t||r(e);export{i as n,r,n as t};

@@ -1,1 +1,0 @@
-import{r as e}from"./chunk.QTnfLwEv.js";import{t}from"./jsx-runtime.C-P1bSr0.js";import{t as n}from"./useServerDetail.9ato6f10.js";import{t as r}from"./SubjectUsage.xgza_Ezd.js";var i=e(t());function a(){let{server:e}=n();return(0,i.jsx)(r,{subject:`servers`,id:e.attributes.id})}export{a as default};

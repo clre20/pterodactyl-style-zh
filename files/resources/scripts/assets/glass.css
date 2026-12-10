@@ -41,6 +41,15 @@
     --glass-shadow-strong: 0 24px 64px oklch(0 0 0 / 0.55), inset 0 1px 0 var(--glass-highlight);
     --nav-active: color-mix(in oklab, var(--primary) 24%, transparent);
     --nav-active-ring: color-mix(in oklab, var(--primary) 40%, transparent);
+    /* The selected tab of an in-page tab bar (admin detail pages, settings): the 1.x gradient pill. */
+    --tab-active: linear-gradient(
+        135deg,
+        color-mix(in oklab, var(--primary) 55%, transparent),
+        color-mix(in oklab, var(--accent) 35%, transparent)
+    );
+    --danger-ink: color-mix(in oklab, var(--destructive) 40%, white);
+    --danger-edge: color-mix(in oklab, var(--destructive) 45%, transparent);
+    --danger-edge-soft: color-mix(in oklab, var(--destructive) 25%, transparent);
 
     --state-sweep: linear-gradient(90deg, transparent, var(--warning), transparent);
 }
@@ -162,9 +171,35 @@ html.dark {
     border-radius: var(--glass-radius-round);
 }
 
-/* Primary actions glow softly in the accent colour. */
+/* Primary actions (a primary-to-accent gradient, see the Button skin) glow softly in the primary colour. */
 .dark [data-ui='button'][data-color='primary']:not([data-secondary], :disabled, [data-power-state] *) {
-    box-shadow: 0 0 18px color-mix(in oklab, var(--primary) 32%, transparent);
+    box-shadow: 0 6px 18px color-mix(in oklab, var(--primary) 35%, transparent);
+}
+
+.dark [data-ui='button'][data-color='primary']:not([data-secondary], :disabled, [data-power-state] *):hover {
+    box-shadow: 0 8px 22px color-mix(in oklab, var(--primary) 42%, transparent);
+}
+
+/* Danger actions are dark red glass with a red edge; their text is a light red for contrast. */
+.dark [data-ui='button'][data-color='red']:not([data-secondary], [data-power-state] *) {
+    color: var(--danger-ink);
+}
+
+/* A titled card whose own action is destructive (delete node, delete server, …) gets a red edge. Buttons in
+   tables and rows are per-item actions and do not count. */
+.dark
+    [data-ui='card'][data-part='root']:has(
+        > [data-part='body'] [data-ui='button'][data-color='red']:not([data-ui='table'] *, [data-ui='list-row'] *)
+    ) {
+    border-color: var(--danger-edge);
+}
+
+.dark
+    [data-ui='card'][data-part='root']:has(
+        > [data-part='body'] [data-ui='button'][data-color='red']:not([data-ui='table'] *, [data-ui='list-row'] *)
+    )
+    > [data-part='header'] {
+    border-bottom-color: var(--danger-edge-soft);
 }
 
 /* Top navigation ------------------------------------------------------------------------------------ */
@@ -246,6 +281,44 @@ html.dark {
     }
 }
 
+/* In-page tab bars (a SubNavigation inside a page, e.g. the admin node, server and user pages): a rounded
+   glass bar holding pill tabs, as in the 1.x admin. */
+.dark [data-page-content] div:has(> div > [data-nav-item]) {
+    border: 1px solid var(--glass-border);
+    border-radius: var(--glass-radius);
+    background-color: var(--glass-surface);
+    box-shadow: var(--glass-shadow);
+}
+
+.dark [data-page-content] div:has(> div > [data-nav-item]) > div {
+    gap: 0.25rem;
+    padding: 0.375rem;
+}
+
+.dark [data-page-content] div:has(> div > [data-nav-item]) > div > :is(a, div) {
+    margin-left: 0;
+    padding-block: 0.5rem;
+    border-radius: var(--glass-radius-item);
+    box-shadow: none;
+}
+
+.dark [data-page-content] div:has(> div > [data-nav-item]) > div > :is(a, div):hover {
+    background-color: var(--glass-hover);
+}
+
+.dark [data-page-content] div:has(> div > [data-nav-item]) > div > :is(a, div)[data-status='active'] {
+    background-image: var(--tab-active);
+    color: var(--foreground);
+}
+
+@media (width >= 64rem) {
+    .dark[data-sub-navigation='side'] [data-page-content] div:has(> div > [data-nav-item]) {
+        border-color: transparent;
+        background-color: transparent;
+        box-shadow: none;
+    }
+}
+
 /* Admin sidebar ---------------------------------------------------------------------------------- */
 
 .dark [data-glass='sidebar'] a[data-status='active'] {
@@ -255,20 +328,6 @@ html.dark {
 }
 
 /* Server state ----------------------------------------------------------------------------------- */
-
-/* A running server's dot breathes. */
-.dark [data-ui='list-row'][data-status='success'] > [data-part='status']::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: var(--glass-radius-round);
-    background: inherit;
-    animation: glass-state-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-
-.dark [data-ui='list-row'][data-status='success'] > [data-part='status'] {
-    box-shadow: 0 0 10px color-mix(in oklab, var(--success) 60%, transparent);
-}
 
 /* The uptime tile of a running server breathes too. */
 .dark [data-ui='stat'][data-variant='tile'][data-tone='success'] [data-part='icon'] {
@@ -303,13 +362,15 @@ html.dark {
 }
 
 /* Power buttons: tinted glass in their signal's colour with a soft glow; a button that cannot be
-   pressed is flat and dim. Start follows the success colour, restart the warning one, stop the danger one. */
+   pressed is flat and dim. Start follows the success colour, restart stays neutral glass, stop is a red outline. */
 .dark [data-power-state] [data-ui='button'] {
     --power: var(--muted-foreground);
     color: var(--power-ink, var(--foreground));
     --power-fill: color-mix(in oklab, var(--power) 16%, transparent);
     --power-fill-hover: color-mix(in oklab, var(--power) 28%, transparent);
     --power-edge: color-mix(in oklab, var(--power) 50%, transparent);
+    /* The primary button skin paints a gradient image; power buttons are flat tinted glass instead. */
+    background-image: none;
     background-color: var(--power-fill);
     border-color: var(--power-edge);
     border-radius: var(--glass-radius-item);
@@ -329,13 +390,19 @@ html.dark {
 }
 
 .dark [data-power-state] [data-ui='button'][data-color='grey'] {
-    --power: var(--warning);
-    --power-ink: color-mix(in oklab, var(--warning) 40%, white);
+    --power: var(--muted-foreground);
+    --power-ink: var(--foreground);
+    --power-fill: var(--popover);
+    --power-fill-hover: var(--secondary);
+    --power-edge: var(--input-border);
+    box-shadow: none;
 }
 
 .dark [data-power-state] [data-ui='button'][data-color='red'] {
     --power: var(--destructive);
-    --power-ink: color-mix(in oklab, var(--destructive) 40%, white);
+    --power-ink: var(--danger-ink);
+    --power-fill: color-mix(in oklab, var(--destructive) 10%, transparent);
+    --power-edge: color-mix(in oklab, var(--destructive) 70%, transparent);
 }
 
 .dark [data-power-state] [data-ui='button']:hover:not(:disabled) {
@@ -377,18 +444,6 @@ html.dark {
     }
 }
 
-@keyframes glass-state-ping {
-    0% {
-        transform: scale(1);
-        opacity: 0.7;
-    }
-    80%,
-    100% {
-        transform: scale(2.8);
-        opacity: 0;
-    }
-}
-
 @keyframes glass-breathe {
     0%,
     100% {
@@ -410,7 +465,6 @@ html.dark {
 
 @media (prefers-reduced-motion: reduce) {
     [data-page-content],
-    .dark [data-ui='list-row'] > [data-part='status']::after,
     .dark [data-ui='stat'] [data-part='icon'],
     .dark [data-ui='list-row']::after,
     [data-power-state]::after {

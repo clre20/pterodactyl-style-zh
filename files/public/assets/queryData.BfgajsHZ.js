@@ -1,0 +1,1 @@
+var e=(e,t,n,r)=>{if(!e)return r?.(t);let i=e.data.some(e=>n(e,t))?e.data.map(e=>n(e,t)?t:e):[...e.data,t];return{...e,data:i}},t=(e,t)=>e&&{...e,data:e.data.filter(e=>!t(e))},n=(e,t,n)=>e&&{...e,data:e.data.map(e=>t(e)?n(e):e)},r=(e,t)=>e&&{...e,data:e.data.map(t)};export{e as i,t as n,n as r,r as t};

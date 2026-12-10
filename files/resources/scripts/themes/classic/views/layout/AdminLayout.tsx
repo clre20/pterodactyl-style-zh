@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
     Blocks,
     ChevronDown,
@@ -70,15 +70,70 @@ function ItemLabel({ item, badge }: { item: NavItem; badge: ReactNode }) {
     return (
         <>
             {(glyph !== undefined || !item.icon) && <Icon icon={glyph ?? Puzzle} className='w-4 h-4 shrink-0' />}
-            <NavigationLabel label={item.label} group={item.group} icon={glyph ? null : item.icon} badge={badge} />
+            {/* The section heading already names the group. */}
+            <NavigationLabel label={item.label} icon={glyph ? null : item.icon} badge={badge} />
         </>
     );
+}
+
+// The panel's own items, in the order the sidebar lists them within their sections.
+const coreOrder = [
+    'index',
+    'usage',
+    'activity',
+    'settings',
+    'api',
+    'databases',
+    'locations',
+    'nodes',
+    'servers',
+    'users',
+    'mounts',
+    'eggs',
+    'tags',
+    'themes',
+    'extensions',
+];
+
+const rank = (item: NavItem): number => {
+    const index = item.extensionId === undefined ? coreOrder.indexOf(item.id) : -1;
+
+    return index === -1 ? coreOrder.length : index;
+};
+
+interface NavSection {
+    readonly title: string | null;
+    readonly items: readonly NavItem[];
+}
+
+/**
+ * The items by their `group`, in the order the groups first appear (pterodactyl-style-zh). Extension
+ * screens with a group of their own get a section of it; those without one share a last section.
+ */
+function navSections(items: readonly NavItem[]): NavSection[] {
+    const sections = new Map<string | null, NavItem[]>();
+    const other = __('Other');
+    const title = (item: NavItem) => item.group ?? (item.extensionId === undefined ? null : other);
+
+    for (const item of items) {
+        const key = title(item);
+
+        sections.set(key, [...(sections.get(key) ?? []), item]);
+    }
+
+    return [...sections]
+        .sort(([a], [b]) => Number(a === other) - Number(b === other))
+        .map(([key, members]) => ({
+            title: key,
+            items: [...members].sort((a, b) => rank(a) - rank(b) || a.order - b.order),
+        }));
 }
 
 function AdminSidebar({ nav }: { nav: NavigationModel }) {
     const [open, setOpen] = useState(false);
     const { pathname } = usePanelLocation();
     const current = useActiveNavItem(nav.items);
+    const sections = useMemo(() => navSections(nav.items), [nav.items]);
 
     useEffect(() => setOpen(false), [pathname]);
 
@@ -114,13 +169,33 @@ function AdminSidebar({ nav }: { nav: NavigationModel }) {
                 <div className={extensionItemsClass}>
                     <Slot name='panel.navigation.before' />
                 </div>
-                <Navigation items={nav.items}>
-                    {(item, state) => (
-                        <NavigationLink item={item} className={itemClass}>
-                            <ItemLabel item={item} badge={state.badge} />
-                        </NavigationLink>
-                    )}
-                </Navigation>
+                {sections.map((section, index) => (
+                    <div
+                        key={section.title ?? ''}
+                        role='group'
+                        aria-label={section.title ?? undefined}
+                        className='contents'
+                    >
+                        {section.title !== null && (
+                            <p
+                                aria-hidden
+                                className={cn(
+                                    'px-3 pb-1 text-xs font-medium tracking-wider text-muted-foreground/70',
+                                    index === 0 ? 'pt-1' : 'pt-4'
+                                )}
+                            >
+                                {section.title}
+                            </p>
+                        )}
+                        <Navigation items={section.items}>
+                            {(item, state) => (
+                                <NavigationLink item={item} className={itemClass}>
+                                    <ItemLabel item={item} badge={state.badge} />
+                                </NavigationLink>
+                            )}
+                        </Navigation>
+                    </div>
+                ))}
                 <div className={extensionItemsClass}>
                     <Slot name='panel.navigation.after' />
                 </div>

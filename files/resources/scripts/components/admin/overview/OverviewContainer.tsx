@@ -40,12 +40,52 @@ const sections: { to: LinkProps['to']; label: string; description: string }[] = 
     { to: '/panel/api', label: __('API Keys'), description: __('Issue application API credentials.') },
 ];
 
+const linkStyle = {
+    help: 'border-warning/45 bg-warning/10 text-warning hover:border-warning/70 hover:bg-warning/20',
+    primary:
+        'border-transparent bg-linear-to-r from-primary to-accent text-primary-foreground shadow-lg shadow-primary/30 hover:shadow-accent/40 hover:brightness-110',
+    support: 'border-success/45 bg-success/10 text-success hover:border-success/70 hover:bg-success/20',
+};
+
 const externalLinks = (version: AdminVersion) => [
-    { href: version.discord, label: __('Get Help'), icon: LifeBuoy },
-    { href: 'https://pterodactyl.io', label: __('Documentation'), icon: BookOpen },
-    { href: 'https://github.com/pterodactyl/panel', label: 'GitHub', icon: Code2 },
-    { href: version.donations, label: __('Support Project'), icon: HeartHandshake },
+    {
+        href: version.discord,
+        label: __('Get Help'),
+        hint: __('(via Discord)'),
+        icon: LifeBuoy,
+        style: linkStyle.help,
+    },
+    { href: 'https://pterodactyl.io', label: __('Documentation'), icon: BookOpen, style: linkStyle.primary },
+    { href: 'https://github.com/pterodactyl/panel', label: 'GitHub', icon: Code2, style: linkStyle.primary },
+    { href: version.donations, label: __('Support Project'), icon: HeartHandshake, style: linkStyle.support },
 ];
+
+function ExternalLinks({ version }: { version: AdminVersion }) {
+    return (
+        <div data-ui='admin-overview-links' className='mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4'>
+            {externalLinks(version).map((link) => (
+                <a
+                    key={link.href}
+                    href={link.href}
+                    target='_blank'
+                    rel='noreferrer'
+                    className={cn(
+                        'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-center text-sm font-semibold no-underline transition-[background-color,border-color,box-shadow,filter] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                        link.style
+                    )}
+                >
+                    <Icon icon={link.icon} className='h-4 w-4 shrink-0' />
+                    <span>
+                        {link.label}
+                        {link.hint && (
+                            <small className='ml-1 hidden text-xs font-normal opacity-80 sm:inline'>{link.hint}</small>
+                        )}
+                    </span>
+                </a>
+            ))}
+        </div>
+    );
+}
 
 export default function OverviewContainer() {
     const { data: version, error, refetch } = useAdminVersion();
@@ -63,36 +103,14 @@ export default function OverviewContainer() {
             description={__('Manage your users, infrastructure, servers, and panel settings.')}
         >
             <Slot name='panel.overview.before' />
-            {version ? (
-                <>
-                    <OverviewVersionCard version={version} />
-                    <div className='mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4'>
-                        {externalLinks(version).map((link) => (
-                            <a
-                                key={link.href}
-                                href={link.href}
-                                target='_blank'
-                                rel='noreferrer'
-                                className={cn(
-                                    'inline-flex items-center justify-center rounded-sm border border-border bg-card px-4 py-3 text-sm font-medium text-foreground no-underline hover:text-accent',
-                                    interactiveSurfaceClass
-                                )}
-                            >
-                                <Icon icon={link.icon} className='mr-2 h-4 w-4' />
-                                {link.label}
-                            </a>
-                        ))}
-                    </div>
-                </>
-            ) : (
-                <Spinner size='large' centered />
-            )}
+            {version ? <OverviewVersionCard version={version} /> : <Spinner size='large' centered />}
             {overview && (
                 <>
                     <OverviewStats overview={overview} />
                     <OverviewNodeUsage overview={overview} />
                 </>
             )}
+            {version && <ExternalLinks version={version} />}
             <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
                 {sections.map((s) => (
                     <Link

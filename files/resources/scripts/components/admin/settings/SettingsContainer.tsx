@@ -87,7 +87,7 @@ export default function SettingsContainer() {
                     </span>
                 </Alert>
             )}
-            <div className='flex border-b border-border mb-6'>
+            <div className='mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-border bg-card p-1.5 shadow-lg'>
                 {tabs.map((item) => (
                     <SettingsTabButton
                         key={item.key}

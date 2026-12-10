@@ -1,1 +1,0 @@
-import{r as e}from"./route.DR0yk3ai.js";import{t}from"./useSuspenseQuery.BJYRAzEg.js";import{F as n,i as r}from"./queries.DtrLFba8.js";var i=e(`/authenticated/panel/nodes/$id`),a=()=>{let{id:e}=i.useParams(),a=n(e),{data:o}=t(r(e));return{node:o,refresh:a}};export{a as t};

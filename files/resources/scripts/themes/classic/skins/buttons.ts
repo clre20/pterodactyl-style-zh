@@ -2,14 +2,13 @@ import type { CompleteSkin } from '@/sdk/theme';
 
 export const button = {
     root: {
-        base: 'relative inline-block rounded-lg border p-2 text-sm font-medium uppercase tracking-wide transition-[background-color,border-color,color,box-shadow] duration-150 disabled:cursor-default disabled:opacity-50',
+        base: 'relative inline-block rounded-lg border p-2 text-sm font-semibold transition-[background-color,border-color,color,box-shadow,filter] duration-150 disabled:cursor-default disabled:opacity-50',
         variants: {
             color: {
-                primary:
-                    'bg-primary border-primary text-primary-foreground hover:not-disabled:bg-primary/80 hover:not-disabled:border-primary',
-                grey: 'border-border bg-popover text-foreground hover:not-disabled:bg-secondary hover:not-disabled:border-primary/40',
+                primary: 'bg-primary border-primary text-primary-foreground',
+                grey: 'border-input-border bg-popover text-foreground hover:not-disabled:bg-secondary hover:not-disabled:border-primary/40',
                 green: 'border-success bg-success text-success-foreground hover:not-disabled:bg-success/80 hover:not-disabled:border-success',
-                red: 'border-destructive bg-destructive text-destructive-foreground hover:not-disabled:bg-destructive/80 hover:not-disabled:border-destructive',
+                red: 'border-destructive/50 bg-destructive/15 text-destructive hover:not-disabled:bg-destructive/25 hover:not-disabled:border-destructive/70',
                 orange: 'border-caution bg-caution text-caution-foreground hover:not-disabled:bg-caution/80 hover:not-disabled:border-caution',
             },
             size: {
@@ -46,7 +45,8 @@ export const button = {
             {
                 secondary: false,
                 color: 'primary',
-                class: 'active:not-disabled:bg-primary/70 active:not-disabled:border-primary/70',
+                // Classic's call to action: a gradient from the primary to the accent colour (assets/glass.css adds the glow).
+                class: 'border-transparent bg-(image:--primary-fill) bg-origin-border hover:not-disabled:brightness-110 active:not-disabled:brightness-95',
             },
             {
                 secondary: false,
@@ -56,7 +56,7 @@ export const button = {
             {
                 secondary: false,
                 color: 'red',
-                class: 'active:not-disabled:bg-destructive/70 active:not-disabled:border-destructive',
+                class: 'active:not-disabled:bg-destructive/35 active:not-disabled:border-destructive',
             },
             {
                 secondary: false,

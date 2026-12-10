@@ -37,6 +37,24 @@ export { default as ListRow, type ListRowProps } from '@/components/elements/Lis
 export { default as ServerEggIcon, type ServerEggIconProps } from '@/components/elements/ServerEggIcon';
 export { default as Stat, type StatProps, type StatVariant } from '@/components/elements/Stat';
 export { default as ChartCard, type ChartCardProps } from '@/components/elements/ChartCard';
+export {
+    default as StatusPill,
+    statusPillPreset,
+    type StatusPillLook,
+    type StatusPillPreset,
+    type StatusPillProps,
+    type StatusPillTone,
+} from '@/components/elements/StatusPill';
+export {
+    default as RingGauge,
+    ringGaugeLevel,
+    type RingGaugeColor,
+    type RingGaugeLevel,
+    type RingGaugeProps,
+} from '@/components/elements/RingGauge';
+export { default as Watermark, type WatermarkProps, type WatermarkTone } from '@/components/elements/Watermark';
+export { default as WatermarkCard, type WatermarkCardProps } from '@/components/elements/WatermarkCard';
+export { default as StatTile, type StatTileProps, type StatTileTone } from '@/components/elements/StatTile';
 export { default as PageFooter, type PageFooterProps } from '@/components/elements/PageFooter';
 export { default as Badge, type BadgeProps, type BadgeSize, type BadgeVariant } from '@/components/elements/Badge';
 export {
@@ -135,6 +153,8 @@ export { default as ServerQuotaCards, FailedInstallDelete } from '@/components/q
 export {
     default as ServerListTools,
     type ServerListToolsProps,
+    type ServerListViewMode,
+    type ServerRowTools,
 } from '@/components/client-tools/dashboard/ServerListTools';
 export {
     default as SkeletonList,

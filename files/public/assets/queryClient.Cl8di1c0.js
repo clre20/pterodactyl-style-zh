@@ -1,1 +1,0 @@
-import{b as e}from"./client.gen.B7d2yez-.js";import{t}from"./queryClient.CKxA2Lwh.js";var n=t=>{let n=e(t)?t.response?.status:void 0;return n!==void 0&&n>=400&&n<500},r=(e=1)=>(t,r)=>t<e&&!n(r),i=new t({defaultOptions:{queries:{staleTime:3e4,refetchOnWindowFocus:!1,retry:r()}}});export{r as n,i as t};

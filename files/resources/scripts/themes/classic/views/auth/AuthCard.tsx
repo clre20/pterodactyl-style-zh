@@ -1,8 +1,7 @@
 import { use, type ReactNode } from 'react';
-import { cn, Form, useAppearance } from '@/sdk';
+import { cn, Form, useAppearance, __ } from '@/sdk';
 import { AuthBrandContext } from './brand';
-import PterodactylMark from './PterodactylMark';
-import { AuthLanguageLinks } from '../shared/LanguageSwitcher';
+import BrandTile from '../shared/BrandTile';
 
 interface Props {
     title: string;
@@ -11,54 +10,68 @@ interface Props {
     children: ReactNode;
 }
 
-/** The sign-in card: the form beside the logo, under a title and above the copyright. */
+// The form side keeps labels in normal case, as the 1.x sign-in card did.
+const formClass =
+    'w-full [&_label]:mb-2 [&_label]:normal-case [&_label]:font-normal [&_label]:tracking-normal [&_label]:text-muted-foreground';
+
+/**
+ * The 1.x sign-in card: a brand panel (logo tile, panel name, subtitle) beside the form on wide
+ * screens, a compact header above it on phones; the copyright below.
+ */
 export default function AuthCard({ title, submit, className, children }: Props) {
     const brand = use(AuthBrandContext);
+    const name = brand?.name || 'Pterodactyl';
     // Admin → Settings → Appearance → Login page subtitle.
-    const subtitle = useAppearance().loginSubtitle;
+    const subtitle = useAppearance().loginSubtitle || __('Server control panel');
 
     return (
-        <div className={cn('sm:mx-auto sm:w-4/5 md:p-10 lg:w-3/5 xl:w-full xl:max-w-auth', className)}>
-            <h2 className='text-3xl text-center text-foreground font-medium py-4'>{title}</h2>
-            {subtitle && (
-                <p data-part='subtitle' className='-mt-2 mb-4 text-center text-sm text-muted-foreground'>
-                    {subtitle}
-                </p>
-            )}
-            <Form form={{ handleSubmit: submit }} className='w-full flex'>
-                <div
-                    data-glass='auth'
-                    className='md:flex w-full bg-card text-card-foreground shadow-lg rounded-2xl border border-border p-6 md:pl-0 mx-1'
-                >
-                    <div className='flex-none select-none mb-6 md:mb-0 self-center'>
-                        {brand?.logoUrl ? (
-                            <img
-                                src={brand.logoUrl}
-                                alt={brand.name}
-                                className='block w-32 md:w-56 max-h-56 object-contain mx-auto md:px-12'
-                            />
-                        ) : (
-                            <PterodactylMark className='block w-32 md:w-56 h-auto mx-auto md:px-12' />
-                        )}
+        <div className={cn('mx-auto w-full max-w-[880px]', className)}>
+            <div
+                data-glass='auth'
+                className='grid w-full overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-lg md:grid-cols-2'
+            >
+                <div className='relative flex items-center gap-4 px-7 pt-7 text-left md:flex-col md:justify-center md:gap-5 md:border-r md:border-border md:p-10 md:text-center'>
+                    <div
+                        aria-hidden
+                        className='pointer-events-none absolute inset-0 hidden md:block bg-[radial-gradient(420px_circle_at_30%_20%,color-mix(in_oklab,var(--primary)_28%,transparent),transparent_70%),radial-gradient(360px_circle_at_80%_90%,color-mix(in_oklab,var(--accent)_18%,transparent),transparent_70%)]'
+                    />
+                    <BrandTile
+                        logoUrl={brand?.logoUrl ?? null}
+                        name={name}
+                        className='relative size-12 rounded-2xl md:size-28 md:rounded-4xl'
+                    />
+                    <div className='relative min-w-0'>
+                        <p className='truncate text-xl font-bold leading-tight text-foreground md:text-3xl'>{name}</p>
+                        <p data-part='subtitle' className='mt-1 text-sm text-muted-foreground md:mt-2'>
+                            {subtitle}
+                        </p>
                     </div>
-                    <div className='flex-1'>{children}</div>
                 </div>
-            </Form>
-            <p className='text-center text-muted-foreground text-xs mt-4'>
-                &copy; 2015 - <span suppressHydrationWarning>{new Date().getFullYear()}</span>
-                &nbsp;
+                <div className='p-7 sm:p-10'>
+                    <h2 className='mb-6 text-2xl font-bold text-foreground'>{title}</h2>
+                    <Form form={{ handleSubmit: submit }} className={formClass}>
+                        {children}
+                    </Form>
+                </div>
+            </div>
+            <p className='mt-6 text-center text-xs text-muted-foreground'>
+                &copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span> {name} &middot;{' '}
+                {__('Powered by')}{' '}
                 <a
                     rel='noopener nofollow noreferrer'
                     href='https://pterodactyl.io'
                     target='_blank'
-                    className='no-underline text-muted-foreground hover:text-muted-foreground'
+                    className='no-underline text-muted-foreground hover:text-foreground'
                 >
-                    Pterodactyl Software
+                    Pterodactyl
                 </a>
             </p>
-            <AuthLanguageLinks className='mt-3' />
         </div>
     );
 }
 
-export const authLinkClass = 'text-xs text-muted-foreground tracking-wide uppercase no-underline hover:text-foreground';
+export const authLinkClass = 'text-sm text-primary no-underline hover:text-foreground transition-colors duration-150';
+
+/** The 1.x gradient submit button. */
+export const authButtonClass =
+    'normal-case tracking-normal font-semibold border-0 bg-linear-to-r from-primary to-accent hover:not-disabled:brightness-110 shadow-glow shadow-primary/30';

@@ -1,4 +1,4 @@
-import { __, Alert, ServerContentBlock, ServerEggIcon } from '@/sdk';
+import { __, Alert, ServerContentBlock, ServerEggIcon, StatusPill, type StatusPillPreset } from '@/sdk';
 import { Slot, View, type ServerConsoleModel, type ViewProps } from '@/sdk/theme';
 
 const notices = {
@@ -7,7 +7,14 @@ const notices = {
     transferring: __('This server is currently being transferred to another node and all actions are unavailable.'),
 } satisfies Record<NonNullable<ServerConsoleModel['notice']>, string>;
 
+/** A notice outranks the power state, which means little while the server cannot act. */
+function pillStatus({ notice, state }: ServerConsoleModel): StatusPillPreset | null {
+    return notice ?? state;
+}
+
 export default function ConsolePage({ model, active, className }: ViewProps<'page.server.console'>) {
+    const status = pillStatus(model);
+
     return (
         <ServerContentBlock title={active ? __('Console') : undefined} className={className}>
             {model.notice && (
@@ -16,27 +23,24 @@ export default function ConsolePage({ model, active, className }: ViewProps<'pag
                 </Alert>
             )}
             <Slot name='server.console.before' data={model.server} />
-            <div className='grid grid-cols-4 gap-4 mb-4'>
-                <div className='hidden sm:block sm:col-span-2 lg:col-span-3 pr-4'>
-                    <h1 className='font-header font-medium text-2xl text-foreground leading-relaxed line-clamp-1'>
-                        <ServerEggIcon
-                            server={model.server.attributes}
-                            tile
-                            className='mr-3 h-9 w-9 align-middle text-lg'
-                        />
-                        {model.name}
-                    </h1>
-                    <p className='text-sm line-clamp-2'>{model.description}</p>
+            <div className='mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
+                <div className='min-w-0'>
+                    <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1'>
+                        <ServerEggIcon server={model.server.attributes} tile className='h-9 w-9 shrink-0 text-lg' />
+                        <h1 className='min-w-0 truncate font-header text-2xl font-semibold leading-relaxed text-foreground sm:text-3xl'>
+                            {model.name}
+                        </h1>
+                        {status && <StatusPill status={status} />}
+                    </div>
+                    {model.description && (
+                        <p className='mt-1 line-clamp-2 text-sm text-muted-foreground'>{model.description}</p>
+                    )}
                 </div>
-                <div className='col-span-4 sm:col-span-2 lg:col-span-1 self-end'>
-                    <View name='server.power' />
-                </div>
+                <View name='server.power' className='w-full shrink-0 sm:w-auto' />
             </div>
-            <div className='grid grid-cols-4 gap-2 sm:gap-4 mb-4'>
-                <div className='flex col-span-4 lg:col-span-3'>
-                    <View name='server.terminal' />
-                </div>
-                <View name='server.stats' className='col-span-4 lg:col-span-1 order-last lg:order-0' />
+            <View name='server.stats' className='mb-4' />
+            <div className='mb-4 flex h-[28rem] sm:h-[34rem]'>
+                <View name='server.terminal' />
             </div>
             <View name='server.graphs' />
             <Slot name='server.console.after' data={model.server} />

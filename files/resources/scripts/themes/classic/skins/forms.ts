@@ -4,8 +4,8 @@ const control = {
     base: [
         'resize-none appearance-none outline-hidden w-full min-w-0',
         'p-3 border rounded-lg text-sm transition-[background-color,border-color,color,box-shadow] duration-150',
-        'bg-input border-input-border hover:border-input-border text-foreground shadow-none focus:ring-0',
-        'focus:shadow-md focus:border-primary focus:ring-2 focus:ring-ring/50',
+        'bg-input border-input-border hover:border-ring/40 text-foreground shadow-none focus:ring-0 placeholder:text-muted-foreground/70',
+        'focus:border-ring/80 focus:ring-4 focus:ring-primary/20',
         'disabled:opacity-75 read-only:cursor-text read-only:bg-muted/40',
         'required:shadow-none invalid:shadow-none',
     ].join(' '),
@@ -37,8 +37,8 @@ export const select = {
     root: {
         base: [
             'relative flex items-center w-full rounded-lg border text-sm transition-colors duration-150',
-            'bg-input border-input-border text-foreground hover:border-input-border data-popup-open:border-input-border',
-            'focus-within:shadow-md focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/50',
+            'bg-input border-input-border text-foreground hover:border-ring/40 data-popup-open:border-ring/80',
+            'focus-within:border-ring/80 focus-within:ring-4 focus-within:ring-primary/20',
             'data-disabled:opacity-75 data-disabled:cursor-default',
         ].join(' '),
         variants: {
@@ -71,7 +71,7 @@ export const select = {
     indicator: '',
     empty: 'px-3 py-2 text-sm text-muted-foreground empty:p-0',
     group: '',
-    groupLabel: 'px-3 pt-2 pb-1 text-xs uppercase text-muted-foreground empty:hidden',
+    groupLabel: 'px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground empty:hidden',
     summary: 'pointer-events-none whitespace-nowrap px-3 py-3 text-sm text-foreground',
     preview: {
         base: 'pointer-events-none flex min-w-0 flex-1 items-center px-3 py-2 pr-10 text-sm',
@@ -112,7 +112,8 @@ export const switchSkin = {
 
 export const label = {
     root: {
-        base: 'block text-sm font-medium uppercase text-foreground mb-1',
+        // Sentence case in a softer colour than the values below, as in the 1.x glass theme.
+        base: 'block text-sm font-medium normal-case tracking-normal text-foreground/80 mb-1.5',
         variants: { light: { true: 'text-muted-foreground' } },
     },
 } satisfies CompleteSkin<'Label'>;

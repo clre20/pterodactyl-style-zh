@@ -1,0 +1,12 @@
+{
+    "Installing": "安裝中",
+    "Maintenance": "維護中",
+    "Offline": "已停止",
+    "Offline_node": "離線",
+    "Online": "線上",
+    "Running": "運作中",
+    "Starting": "啟動中",
+    "Stopping": "停止中",
+    "Suspended": "已停權",
+    "Transferring": "轉移中"
+}

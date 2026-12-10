@@ -1,16 +1,9 @@
-import { Clock, CloudDownload, CloudUpload, Cpu, HardDrive, MemoryStick, Wifi } from 'lucide-react';
-import { __, bytesToString, cn, CopyOnClick, Stat } from '@/sdk';
-import type { ServerRunState, ServerStatMetric, UiTone, ViewProps } from '@/sdk/theme';
+import type React from 'react';
+import { Clock, CloudDownload, CloudUpload, Cpu, HardDrive, MemoryStick, Wifi, type LucideIcon } from 'lucide-react';
+import { __, bytesToString, cn, CopyOnClick, RingGauge, Watermark, type RingGaugeColor } from '@/sdk';
+import type { ServerRunState, ViewProps } from '@/sdk/theme';
 
-const tile = 'col-span-3 md:col-span-2 lg:col-span-6';
-
-function uptimeTone(state: ServerRunState | null): UiTone {
-    if (state === 'running') {
-        return 'neutral';
-    }
-
-    return state === 'offline' ? 'danger' : 'warning';
-}
+const card = 'relative overflow-hidden rounded-xl border border-border bg-card shadow-lg';
 
 /** "1d 2h 3m", or "2h 3m 4s" under a day. */
 function UptimeDuration({ seconds }: { seconds: number }) {
@@ -45,69 +38,164 @@ function Uptime({ state, uptime }: { state: ServerRunState | null; uptime: numbe
     return runStateLabels[state]();
 }
 
-const limitText = (limit: string | null) => <>/ {limit || <>&infin;</>}</>;
+/** A short size for the centre of a ring: one decimal below 10 of a unit, none above. */
+function compactBytes(bytes: number): string {
+    const short = bytesToString(bytes, 1);
 
-const bytesLimit = (limit: number) => (limit ? bytesToString(limit) : null);
+    return Number.parseFloat(short) >= 10 ? bytesToString(bytes, 0) : short;
+}
 
-const tone = (metric: ServerStatMetric): UiTone => metric.alarm ?? 'neutral';
+const percentOf = (value: number, limit: number) => (value / limit) * 100;
 
-export default function Stats({ model, className }: ViewProps<'server.stats'>) {
-    const offline = model.state === 'offline';
-    const address = model.address ?? __('n/a');
-    const { cpu, memory, disk } = model;
+interface GaugeCardProps {
+    title: string;
+    icon: LucideIcon;
+    color: RingGaugeColor;
+    caption: string;
+    /** `null` draws the empty track. */
+    percent: number | null;
+    /** The text in the ring; defaults to the rounded percent. */
+    value?: string;
+    children: React.ReactNode;
+}
+
+function GaugeCard({ title, icon, color, caption, percent, value, children }: GaugeCardProps) {
+    return (
+        <div
+            className={cn(
+                card,
+                'flex flex-col items-center gap-2 p-3 text-center sm:flex-row sm:gap-4 sm:p-5 sm:text-left'
+            )}
+        >
+            <Watermark icon={icon} tone={color} />
+            <RingGauge
+                percent={percent}
+                value={value}
+                caption={caption}
+                color={color}
+                className='relative size-[4.75rem] sm:size-24'
+            />
+            <div className='relative min-w-0'>
+                <p className='text-sm font-bold text-foreground sm:text-base'>{title}</p>
+                <div className='mt-1 space-y-0.5 text-xs text-muted-foreground'>{children}</div>
+            </div>
+        </div>
+    );
+}
+
+function Figure({ label, icon: Icon, children }: { label: string; icon?: LucideIcon; children: React.ReactNode }) {
+    return (
+        <div className='relative min-w-0'>
+            <p className='flex items-center gap-1 text-xs text-muted-foreground'>
+                {Icon && <Icon aria-hidden className='size-3.5 shrink-0' />}
+                {label}
+            </p>
+            <div className='truncate text-sm font-semibold text-foreground'>{children}</div>
+        </div>
+    );
+}
+
+type StatsModel = ViewProps<'server.stats'>['model'];
+
+const isOffline = (state: ServerRunState | null) => state === 'offline' || state === null;
+
+function CpuCard({ model }: { model: StatsModel }) {
+    const { cpu } = model;
+    const offline = isOffline(model.state);
+    let detail = __('Unlimited');
+
+    if (offline) {
+        detail = __('Offline');
+    } else if (cpu.limit) {
+        detail = __('Limit {{value}}', { value: `${cpu.limit}%` });
+    }
 
     return (
-        <div className={cn('grid grid-cols-6 gap-2 md:gap-4', className)}>
+        <GaugeCard
+            title={__('CPU Load')}
+            icon={Cpu}
+            color='primary'
+            caption='CPU'
+            percent={offline ? null : percentOf(cpu.value, cpu.limit || 100)}
+            value={offline ? undefined : `${cpu.value.toFixed(cpu.value >= 100 ? 0 : 1)}%`}
+        >
+            <p>{detail}</p>
+        </GaugeCard>
+    );
+}
+
+/** Unlimited memory or disk leaves the ring empty and puts the amount in its centre instead. */
+function ringReading(value: number, limit: number): { percent: number; value?: string } {
+    return limit ? { percent: percentOf(value, limit) } : { percent: 0, value: compactBytes(value) };
+}
+
+function MemoryCard({ model }: { model: StatsModel }) {
+    const { memory } = model;
+    const offline = isOffline(model.state);
+    const reading = offline ? { percent: null } : ringReading(memory.value, memory.limit);
+
+    return (
+        <GaugeCard title={__('Memory')} icon={MemoryStick} color='accent' caption='RAM' {...reading}>
+            <p>{__('Used {{value}}', { value: offline ? '—' : bytesToString(memory.value) })}</p>
+            <p>{__('Total {{value}}', { value: memory.limit ? bytesToString(memory.limit) : __('Unlimited') })}</p>
+        </GaugeCard>
+    );
+}
+
+function DiskCard({ model }: { model: StatsModel }) {
+    const { disk } = model;
+
+    return (
+        <GaugeCard
+            title={__('Disk')}
+            icon={HardDrive}
+            color='cyan'
+            caption='DISK'
+            {...ringReading(disk.value, disk.limit)}
+        >
+            <p>{__('Used {{value}}', { value: bytesToString(disk.value) })}</p>
+            <p>{__('Total {{value}}', { value: disk.limit ? bytesToString(disk.limit) : __('Unlimited') })}</p>
+        </GaugeCard>
+    );
+}
+
+function InfoCard({ model }: { model: StatsModel }) {
+    const offline = isOffline(model.state);
+    const address = model.address ?? __('n/a');
+
+    return (
+        <div className={cn(card, 'flex flex-col justify-center gap-2 p-3 sm:p-5')}>
+            <Watermark icon={Wifi} tone='warning' faint />
             <CopyOnClick text={address}>
-                <Stat icon={Wifi} label={__('Address')} value={address} className={tile} />
+                <div className='relative min-w-0 cursor-pointer'>
+                    <p className='text-xs text-muted-foreground'>{__('Address')}</p>
+                    <p className='truncate font-mono text-sm text-foreground'>{address}</p>
+                </div>
             </CopyOnClick>
-            <Stat
-                icon={Clock}
-                label={__('Uptime')}
-                value={<Uptime state={model.state} uptime={model.uptime} />}
-                tone={uptimeTone(model.state)}
-                className={tile}
-            />
-            <Stat
-                icon={Cpu}
-                label={__('CPU Load')}
-                value={offline ? __('Offline') : `${cpu.value.toFixed(2)}%`}
-                limit={offline ? undefined : limitText(cpu.limit ? `${cpu.limit}%` : null)}
-                tone={tone(cpu)}
-                unavailable={offline}
-                className={tile}
-            />
-            <Stat
-                icon={MemoryStick}
-                label={__('Memory')}
-                value={offline ? __('Offline') : bytesToString(memory.value)}
-                limit={offline ? undefined : limitText(bytesLimit(memory.limit))}
-                tone={tone(memory)}
-                unavailable={offline}
-                className={tile}
-            />
-            <Stat
-                icon={HardDrive}
-                label={__('Disk')}
-                value={bytesToString(disk.value)}
-                limit={limitText(bytesLimit(disk.limit))}
-                tone={tone(disk)}
-                className={tile}
-            />
-            <Stat
-                icon={CloudDownload}
-                label={__('Network (Inbound)')}
-                value={offline ? __('Offline') : bytesToString(model.network.rx)}
-                unavailable={offline}
-                className={tile}
-            />
-            <Stat
-                icon={CloudUpload}
-                label={__('Network (Outbound)')}
-                value={offline ? __('Offline') : bytesToString(model.network.tx)}
-                unavailable={offline}
-                className={tile}
-            />
+            <Figure label={__('Uptime')} icon={Clock}>
+                <span className={cn(model.state !== 'running' && 'text-muted-foreground')}>
+                    <Uptime state={model.state} uptime={model.uptime} />
+                </span>
+            </Figure>
+            <div className='relative grid grid-cols-2 gap-2'>
+                <Figure label={__('Inbound')} icon={CloudDownload}>
+                    {offline ? '—' : bytesToString(model.network.rx)}
+                </Figure>
+                <Figure label={__('Outbound')} icon={CloudUpload}>
+                    {offline ? '—' : bytesToString(model.network.tx)}
+                </Figure>
+            </div>
+        </div>
+    );
+}
+
+export default function Stats({ model, className }: ViewProps<'server.stats'>) {
+    return (
+        <div className={cn('grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4', className)}>
+            <CpuCard model={model} />
+            <MemoryCard model={model} />
+            <DiskCard model={model} />
+            <InfoCard model={model} />
         </div>
     );
 }

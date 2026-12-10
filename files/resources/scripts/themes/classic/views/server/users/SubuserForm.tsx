@@ -121,7 +121,7 @@ function PermissionGroup({
             className={className}
             title={
                 <div className='flex items-center'>
-                    <p className='text-sm uppercase flex-1'>{group.title}</p>
+                    <p className='text-sm flex-1'>{group.title}</p>
                     {model.canEdit && editable.length > 0 && (
                         <SelectAll
                             permissions={editable}
@@ -231,7 +231,7 @@ function FormContent({
                             className='mt-6'
                             title={
                                 <div className='flex items-center justify-between'>
-                                    <span className='text-sm uppercase'>{__('All Permissions')}</span>
+                                    <span className='text-sm'>{__('All Permissions')}</span>
                                     {model.editable.length > 0 && (
                                         <div className='flex items-center gap-2 text-sm'>
                                             <SelectAll

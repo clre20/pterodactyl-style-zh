@@ -69,6 +69,8 @@ export interface ServerListTotals {
     readonly offlineOnPage: number;
 }
 export interface ServerListModel {
+    /** The signed in user's name, for the greeting above the list. */
+    readonly username: string;
     readonly servers: readonly ServerListItem[];
     readonly totals: ServerListTotals;
     /** The page has not loaded yet. */

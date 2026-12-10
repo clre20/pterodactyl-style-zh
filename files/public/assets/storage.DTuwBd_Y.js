@@ -1,1 +1,0 @@
-import{D as e}from"./client.gen.B7d2yez-.js";function t(e,t,n){try{let r=localStorage.getItem(e);if(r===null)return t;let i=JSON.parse(r);return n(i)?i:t}catch{return t}}function n(e,t){try{localStorage.setItem(e,JSON.stringify(t))}catch{}}var r=t=>Array.isArray(t)&&t.every(t=>e(t)),i=e=>e===!0||e===!1,a=t=>n=>e(n)&&new Set(t).has(n);export{n as a,t as i,r as n,a as r,i as t};

@@ -2,10 +2,8 @@ import type { LucideIcon } from 'lucide-react';
 import { Egg, MapPin, Network, Server, Users } from 'lucide-react';
 import { Link, type LinkProps } from '@tanstack/react-router';
 import type { AdminOverview } from '@/api/admin/overview/queries';
-import Icon from '@/components/elements/Icon';
-import { interactiveSurfaceClass } from '@/components/ui/styles';
+import { StatTile } from '@/sdk';
 import { __ } from '@/i18n';
-import { cn } from '@/lib/cn';
 
 interface Stat {
     to: LinkProps['to'];
@@ -68,22 +66,15 @@ export default function OverviewStats({ overview }: { overview: AdminOverview })
                     to={stat.to}
                     data-part='stat'
                     data-stat={stat.id}
-                    className={cn(
-                        'relative block overflow-hidden rounded-sm border border-border bg-card p-4 no-underline',
-                        interactiveSurfaceClass
-                    )}
+                    className='group block rounded-xl no-underline transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0'
                 >
-                    <Icon
+                    <StatTile
+                        label={stat.label}
+                        value={stat.value.toLocaleString()}
+                        hint={stat.detail}
                         icon={stat.icon}
-                        aria-hidden
-                        data-part='watermark'
-                        className='pointer-events-none absolute -right-2 -bottom-3 h-16 w-16 opacity-15'
+                        className='h-full transition-colors group-hover:border-primary/40'
                     />
-                    <p className='text-sm text-muted-foreground'>{stat.label}</p>
-                    <p className='mt-1 text-3xl font-semibold text-foreground tabular-nums'>
-                        {stat.value.toLocaleString()}
-                    </p>
-                    {stat.detail && <p className='mt-1 text-xs text-muted-foreground'>{stat.detail}</p>}
                 </Link>
             ))}
         </div>

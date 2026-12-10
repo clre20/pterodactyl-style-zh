@@ -10,13 +10,14 @@ export const card = {
         },
     },
     header: {
-        base: 'bg-muted rounded-t-xl p-3 border-b border-border',
+        // A title row over a separator line, as the 1.x admin boxes had.
+        base: 'bg-muted rounded-t-xl px-4 py-3 border-b border-border',
         variants: { actions: { true: 'flex items-center justify-between gap-3' } },
     },
-    title: 'font-header text-sm font-semibold uppercase tracking-wide text-foreground',
+    title: 'font-header text-base font-semibold tracking-normal text-foreground',
     icon: 'mr-2 text-muted-foreground',
     actions: 'flex shrink-0 items-center gap-2',
-    body: 'p-3',
+    body: 'p-4',
 } satisfies CompleteSkin<'Card'>;
 
 const statusFills = {
@@ -40,7 +41,7 @@ export const listRow = {
     icon: 'flex w-16 items-center justify-center rounded-xl bg-popover p-3 ring-1 ring-border',
     title: 'text-lg wrap-break-word',
     description: 'text-sm text-muted-foreground wrap-break-word line-clamp-2',
-    // A dot in the row's top right corner; assets/glass.css makes a running one breathe.
+    // A dot in the row's top right corner, drawn when the row is given a status.
     status: ({ status }) =>
         `absolute right-2 top-2 z-20 size-2 rounded-full opacity-90 transition-opacity duration-150 group-hover:opacity-100 ${statusFills[status ?? 'neutral']}`,
 } satisfies CompleteSkin<'ListRow'>;

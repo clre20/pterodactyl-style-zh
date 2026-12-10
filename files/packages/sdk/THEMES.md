@@ -1328,6 +1328,7 @@ included: the engine converts the terminal's colours to the hex and `rgba()` its
 | --- | --- | --- |
 | `--primary` | Primary buttons, links in focus, selected items. | `*-primary` |
 | `--primary-foreground` | Text on primary. | `*-primary-foreground` |
+| `--primary-fill` | Fill of a primary button: a gradient from `--primary` into `--accent`. Read as `bg-(image:--primary-fill)`. | None |
 | `--secondary` | Secondary fills and hover states. | `*-secondary` |
 | `--secondary-foreground` | Text on secondary. | `*-secondary-foreground` |
 | `--accent` | Highlights: the active navigation underline, info alerts, the page progress bar. | `*-accent` |
@@ -1455,6 +1456,11 @@ included: the engine converts the terminal's colours to the hex and `rgba()` its
 | Spinner | `root`, `container` | `data-size`: small, base, large; `data-blue`; `data-centered` | yes | `root` is the spinning element, an empty `span` with no text or role: the region that loads announces it. `container` centres it when `centered`. A skin can animate anything, such as the `content` of `::before`. |
 | SpinnerOverlay | `root`, `text` | `data-fixed` | no |  |
 | Stat | `root`, `indicator`, `icon`, `glyph`, `body`, `label`, `value`, `limit` | `data-variant`: tile, inline; `data-tone`: neutral, success, warning, danger, info, accent; `data-unavailable` | yes | `glyph` is the icon inside `icon`; `indicator` is a bar for the tone, and `limit` follows `value`. `unavailable` means the value says why there is no reading, such as "Offline". |
+| StatTile | `root`, `label`, `value`, `hint` | `data-tone`: neutral, primary, accent, cyan, success, warning, danger | yes | `hint` is a small line below `value`; the corner icon is a Watermark. |
+| StatusPill | `root`, `dot` | `data-tone`: success, neutral, warning, danger, info; `data-pulse` | yes | `dot` comes before the label; `pulse` adds a breathing ring to it. |
+| RingGauge | `root`, `track`, `indicator`, `value`, `caption` | `data-color`: primary, accent, cyan, success, neutral; `data-level`: normal, warning, danger; `data-unavailable` | yes | `root` is the `svg`; `track` and `indicator` are its circles and `value` and `caption` its text. `level` is the reading against the thresholds and replaces `color` at `warning` and `danger`; `unavailable` means there is no reading. |
+| Watermark | `root` | `data-tone`: neutral, primary, accent, cyan, success, warning, danger; `data-faint` | yes | The large faint icon in the corner of a `relative overflow-hidden` card. |
+| WatermarkCard | `root`, `header`, `title`, `icon`, `actions`, `body` | `data-titled`; `data-actions` | yes | A card with a Watermark; `header` holds `title` and `actions` above a separator. |
 | Switch | `root`, `control`, `thumb`, `text`, `label`, `description` | `data-described`; `data-position`: start, end | no | `label` is added to the Label it renders. |
 | Table | `root`, `empty`, `scroller`, `table`, `head`, `headerRow`, `headerCell`, `body`, `row`, `cell` | `data-fetching` | no |  |
 | TextArea | `root` | `data-light`; `data-error` | no |  |

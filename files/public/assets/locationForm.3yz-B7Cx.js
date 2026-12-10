@@ -1,0 +1,1 @@
+import{f as e}from"./client.gen.DVhtv2FZ.js";var t=t=>{if(t.length<1)return e(`A short code must be provided.`);if(t.length>60)return e(`A short code must not exceed {{max}} characters.`,{max:60})};export{t};

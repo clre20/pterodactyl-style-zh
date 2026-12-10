@@ -98,6 +98,8 @@ export interface ServerListTotals {
     readonly offlineOnPage: number;
 }
 export interface ServerListModel {
+    /** The signed in user's name, for the greeting above the list. */
+    readonly username: string;
     readonly servers: readonly ServerListItem[];
     readonly totals: ServerListTotals;
     /** The page has not loaded yet. */
@@ -305,6 +307,7 @@ const countPower = (items: readonly ServerListItem[], power: ServerRunState): nu
 function useServerListModel(): ServerListModel {
     const navigate = useNavigate();
     const { query, scope, rootAdmin } = useServerListQuery();
+    const { username } = useCurrentUser();
     const servers = query.data;
     const power = usePowerSender();
 
@@ -341,6 +344,7 @@ function useServerListModel(): ServerListModel {
         );
 
         return {
+            username,
             servers: items,
             totals: {
                 servers: pagination?.total ?? 0,
@@ -377,7 +381,7 @@ function useServerListModel(): ServerListModel {
                     }),
             },
         };
-    }, [servers, usage, live, power, scope, rootAdmin, type, navigate]);
+    }, [username, servers, usage, live, power, scope, rootAdmin, type, navigate]);
 }
 
 function useServerCardModel({ server }: { readonly server: Server }): ServerCardModel {
@@ -466,6 +470,7 @@ const listFixture = (
     });
 
     return {
+        username: 'admin',
         servers: items,
         totals: {
             servers: items.length,

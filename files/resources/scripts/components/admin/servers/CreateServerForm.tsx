@@ -519,7 +519,7 @@ const StartupBox = ({ form, egg }: { form: ServerForm; egg: EggForServer | null 
             </form.AppField>
             {variables.length > 0 && (
                 <div className='mt-6'>
-                    <p className='text-sm uppercase text-muted-foreground mb-4'>{__('Service Variables')}</p>
+                    <p className='text-sm font-medium text-muted-foreground mb-4'>{__('Service Variables')}</p>
                     <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
                         {variables.map(({ attributes }) => (
                             <form.AppField key={attributes.id} name={`environment.${attributes.env_variable}`}>

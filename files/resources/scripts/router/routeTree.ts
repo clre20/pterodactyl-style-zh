@@ -807,11 +807,21 @@ export const databaseHostDetailRoute = createRoute({
     ),
 });
 
+/** The admin sidebar's sections (pterodactyl-style-zh); extension screens keep their own `nav.group`. */
+const adminGroups = {
+    basic: __('Basic Administration'),
+    management: __('Management'),
+    service: __('Service Management'),
+    appearance: __('Appearance & Extensions'),
+};
+
 const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: '/',
-        staticData: { nav: { label: __('Overview'), exact: true, icon: 'layout-dashboard' } },
+        staticData: {
+            nav: { label: __('Overview'), exact: true, icon: 'layout-dashboard', group: adminGroups.basic },
+        },
         loader: async ({ context }) => {
             await context.queryClient.ensureQueryData({ ...adminVersionQueryOptions(), revalidateIfStale: true });
         },
@@ -820,7 +830,7 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'activity',
-        staticData: { nav: { label: __('Activity'), icon: 'history' } },
+        staticData: { nav: { label: __('Activity'), icon: 'history', group: adminGroups.basic } },
         validateSearch: parseActivitySearch,
         loaderDeps: ({ search }) => ({ page: search.page ?? 1, event: search.event, user: search.user }),
         loader: async ({ context, deps }) => {
@@ -844,13 +854,15 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'usage',
-        staticData: { nav: { label: __('Usage Statistics'), icon: 'chart-line' } },
+        staticData: { nav: { label: __('Usage Statistics'), icon: 'chart-line', group: adminGroups.basic } },
         component: componentRoute(() => import('@/components/admin/usage/UsageContainer')),
     }),
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'settings',
-        staticData: { nav: { label: __('Settings', { context: 'admin' }), icon: 'settings' } },
+        staticData: {
+            nav: { label: __('Settings', { context: 'admin' }), icon: 'settings', group: adminGroups.basic },
+        },
         loader: async ({ context }) => {
             await context.queryClient.ensureQueryData({ ...adminSettingsQueryOptions(), revalidateIfStale: true });
         },
@@ -909,7 +921,7 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'users',
-        staticData: { nav: { label: __('Users', { context: 'admin' }), icon: 'users' } },
+        staticData: { nav: { label: __('Users', { context: 'admin' }), icon: 'users', group: adminGroups.management } },
         validateSearch: parseUserListSearch,
         loaderDeps: ({ search }) => ({ page: search.page ?? 1, filter: search.filter ?? '', sort: search.sort }),
         loader: async ({ context, deps }) => {
@@ -934,7 +946,7 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'locations',
-        staticData: { nav: { label: __('Locations'), icon: 'map-pin' } },
+        staticData: { nav: { label: __('Locations'), icon: 'map-pin', group: adminGroups.management } },
         validateSearch: parseLocationListSearch,
         loaderDeps: ({ search }) => ({ page: search.page ?? 1, filter: search.filter ?? '', sort: search.sort }),
         loader: async ({ context, deps }) => {
@@ -952,7 +964,7 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'nodes',
-        staticData: { nav: { label: __('Nodes'), icon: 'network' } },
+        staticData: { nav: { label: __('Nodes'), icon: 'network', group: adminGroups.management } },
         validateSearch: parseNodeListSearch,
         loaderDeps: ({ search }) => ({ page: search.page ?? 1, filter: search.filter ?? '', sort: search.sort }),
         loader: async ({ context, deps }) => {
@@ -977,7 +989,7 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'servers',
-        staticData: { nav: { label: __('Servers'), icon: 'server' } },
+        staticData: { nav: { label: __('Servers'), icon: 'server', group: adminGroups.management } },
         validateSearch: parseServerListSearch,
         loaderDeps: ({ search }) => ({ page: search.page ?? 1, filter: search.filter ?? '', sort: search.sort }),
         loader: async ({ context, deps }) => {
@@ -1019,7 +1031,7 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'databases',
-        staticData: { nav: { label: __('Database Hosts'), icon: 'database' } },
+        staticData: { nav: { label: __('Database Hosts'), icon: 'database', group: adminGroups.management } },
         validateSearch: parseDatabaseHostListSearch,
         loaderDeps: ({ search }) => ({ page: search.page ?? 1, filter: search.filter ?? '', sort: search.sort }),
         loader: async ({ context, deps }) => {
@@ -1045,7 +1057,7 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'mounts',
-        staticData: { nav: { label: __('Mounts'), icon: 'folder-tree' } },
+        staticData: { nav: { label: __('Mounts'), icon: 'folder-tree', group: adminGroups.service } },
         validateSearch: parseMountListSearch,
         loaderDeps: ({ search }) => ({ page: search.page ?? 1, filter: search.filter ?? '', sort: search.sort }),
         loader: async ({ context, deps }) => {
@@ -1071,7 +1083,7 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'eggs',
-        staticData: { nav: { label: __('Eggs'), icon: 'egg' } },
+        staticData: { nav: { label: __('Eggs'), icon: 'egg', group: adminGroups.service } },
         loader: async ({ context }) => {
             await context.queryClient.ensureQueryData({ ...adminEggsQueryOptions(), revalidateIfStale: true });
         },
@@ -1099,7 +1111,7 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'tags',
-        staticData: { nav: { label: __('Tags'), icon: 'tag' } },
+        staticData: { nav: { label: __('Tags'), icon: 'tag', group: adminGroups.service } },
         validateSearch: parseTagListSearch,
         loaderDeps: ({ search }) => ({ page: search.page ?? 1, filter: search.filter ?? '', sort: search.sort }),
         loader: async ({ context, deps }) => {
@@ -1116,7 +1128,7 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'extensions',
-        staticData: { nav: { label: __('Extensions'), icon: 'blocks' } },
+        staticData: { nav: { label: __('Extensions'), icon: 'blocks', group: adminGroups.appearance } },
         loader: async ({ context }) => {
             await context.queryClient.ensureQueryData({ ...adminExtensionsQueryOptions(), revalidateIfStale: true });
         },
@@ -1128,7 +1140,7 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'themes',
-        staticData: { nav: { label: __('Themes'), icon: 'palette' } },
+        staticData: { nav: { label: __('Themes'), icon: 'palette', group: adminGroups.appearance } },
         loader: async ({ context }) => {
             await context.queryClient.ensureQueryData({ ...adminThemesQueryOptions(), revalidateIfStale: true });
         },
@@ -1140,7 +1152,7 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'api',
-        staticData: { nav: { label: __('API Keys'), icon: 'key-round' } },
+        staticData: { nav: { label: __('API Keys'), icon: 'key-round', group: adminGroups.basic } },
         validateSearch: parseApiKeyListSearch,
         loaderDeps: ({ search }) => ({ page: search.page ?? 1, filter: search.filter ?? '', sort: search.sort }),
         loader: async ({ context, deps }) => {

@@ -122,6 +122,6 @@
     --overview-stat-color: #6ee7b7;
 }
 
-[data-ui='admin-overview-stats'] [data-part='watermark'] {
+[data-ui='admin-overview-stats'] [data-ui='watermark'] {
     color: var(--overview-stat-color);
 }

@@ -1,14 +1,14 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { HardDrive, LayoutGrid, LayoutList, Pin, PinOff, Search, X } from 'lucide-react';
-import ListRow from '@/components/elements/ListRow';
+import { ChartLine, ChevronDown, HardDrive, LayoutGrid, LayoutList, Pin, Search, X } from 'lucide-react';
 import { __ } from '@/i18n';
 import { cn } from '@/lib/cn';
-import { bytesToString, mbToBytes } from '@/lib/formatters';
+import { mbToBytes } from '@/lib/formatters';
 import type { ServerListItem } from '@/views/dashboard';
 import { isBoolean, isStringArray, oneOf, readStored, writeStored, type StoredGuard } from '../storage';
 import ServerTrend, { stopRowNavigation } from './ServerTrend';
 
-type ViewMode = 'list' | 'card';
+/** Rows of a list, or cards of a grid. */
+export type ServerListViewMode = 'list' | 'card';
 
 const PINNED_KEY = 'panel:dashboard:pinned';
 const VIEW_KEY = 'panel:dashboard:view';
@@ -31,23 +31,14 @@ const matches = (item: ServerListItem, needle: string): boolean =>
         .filter((field): field is string => !!field)
         .some((field) => field.toLowerCase().includes(needle));
 
-type Tone = 'success' | 'warning' | 'danger';
+const rowButton =
+    'inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-[color,background-color,opacity] hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring';
 
-function toneOf({ state }: ServerListItem): Tone {
-    if (state.kind !== 'ready' || state.power === 'offline') {
-        return 'danger';
-    }
+/** Hidden until the row is hovered or focused where a pointer can hover; touch screens always show it. */
+const revealOnHover =
+    '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-visible:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100';
 
-    return state.power === 'running' ? 'success' : 'warning';
-}
-
-const dotClass = {
-    success: 'bg-success shadow-glow-sm shadow-success animate-pulse',
-    warning: 'bg-warning',
-    danger: 'bg-destructive',
-} satisfies Record<Tone, string>;
-
-function PinButton({ pinned, onToggle, className }: { pinned: boolean; onToggle: () => void; className?: string }) {
+function PinButton({ pinned, onToggle }: { pinned: boolean; onToggle: () => void }) {
     const label = pinned ? __('Unpin server') : __('Pin server');
 
     return (
@@ -61,94 +52,75 @@ function PinButton({ pinned, onToggle, className }: { pinned: boolean; onToggle:
                 onToggle();
             }}
             className={cn(
-                'inline-flex size-7 shrink-0 items-center justify-center rounded-sm transition-colors',
-                pinned ? 'text-warning hover:text-warning/80' : 'text-muted-foreground hover:text-foreground',
-                className
+                rowButton,
+                pinned
+                    ? 'text-warning hover:text-warning/80'
+                    : cn('text-muted-foreground hover:text-foreground', revealOnHover)
             )}
         >
-            {pinned ? <Pin className='size-4 fill-current' /> : <PinOff className='size-4' />}
+            <Pin className={cn('size-4', pinned && 'fill-current')} />
         </button>
     );
 }
 
-interface TrendProps {
-    readonly item: ServerListItem;
-    readonly className?: string;
+function TrendButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+    const label = open ? __('Hide trend') : __('Show trend');
+
+    return (
+        <button
+            type='button'
+            aria-expanded={open}
+            aria-label={label}
+            title={label}
+            onClick={(event) => {
+                stopRowNavigation(event);
+                onToggle();
+            }}
+            className={cn(
+                rowButton,
+                'w-auto gap-0.5 px-1.5',
+                open ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'
+            )}
+        >
+            <ChartLine className='size-4' />
+            <ChevronDown className={cn('size-3 transition-transform', open && 'rotate-180')} />
+        </button>
+    );
 }
 
-const Trend = ({ item, className }: TrendProps) => (
-    <ServerTrend
-        uuid={item.uuid}
-        live={item.live}
-        cpuLimit={item.server.attributes.limits.cpu}
-        memoryLimit={mbToBytes(item.server.attributes.limits.memory)}
-        className={className}
-    />
-);
-
-/** The strip under a list row: the pin and the trend line. */
-function RowTools({ item, pinned, onTogglePin }: { item: ServerListItem; pinned: boolean; onTogglePin: () => void }) {
+/** The trend line a row opens on demand, with the server's node. */
+function TrendPanel({ item }: { item: ServerListItem }) {
     return (
-        <div className='flex items-center gap-3 border-t border-border/60 pt-2'>
-            <PinButton pinned={pinned} onToggle={onTogglePin} />
-            <span className='hidden min-w-0 truncate text-xs text-muted-foreground sm:block'>
+        <div className='flex w-full flex-col gap-2 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:gap-4'>
+            <span className='min-w-0 truncate text-xs text-muted-foreground'>
                 <HardDrive className='mr-1 inline size-3.5 align-[-2px]' />
                 {item.server.attributes.node}
             </span>
-            <Trend item={item} className='ml-auto w-full max-w-xs' />
+            <ServerTrend
+                uuid={item.uuid}
+                live={item.live}
+                cpuLimit={item.server.attributes.limits.cpu}
+                memoryLimit={mbToBytes(item.server.attributes.limits.memory)}
+                className='w-full sm:ml-auto sm:max-w-md'
+            />
         </div>
     );
 }
 
-/** A server as a card of the grid view. */
-function ServerTile({ item, pinned, onTogglePin }: { item: ServerListItem; pinned: boolean; onTogglePin: () => void }) {
-    const tone = toneOf(item);
-    const { state } = item;
-
-    return (
-        <ListRow
-            destination={{ to: '/server/$id', params: { id: item.identifier } }}
-            aria-label={item.name}
-            status={tone}
-            className='flex h-full flex-col gap-3'
-        >
-            <div className='flex items-start gap-2'>
-                <span className={cn('mt-2 size-2 shrink-0 rounded-full', dotClass[tone])} aria-hidden />
-                <div className='min-w-0 flex-1'>
-                    <ListRow.Title className='truncate'>{item.name}</ListRow.Title>
-                    <p className='truncate text-xs text-muted-foreground'>
-                        {[item.address, item.server.attributes.node].filter(Boolean).join(' · ')}
-                    </p>
-                </div>
-                <PinButton pinned={pinned} onToggle={onTogglePin} />
-            </div>
-            {state.kind === 'ready' ? (
-                <div className='grid grid-cols-3 gap-2 text-xs'>
-                    <div>
-                        <p className='text-muted-foreground'>{__('CPU')}</p>
-                        <p className='font-mono tabular-nums'>{state.cpu.value.toFixed(1)} %</p>
-                    </div>
-                    <div>
-                        <p className='text-muted-foreground'>{__('Memory')}</p>
-                        <p className='truncate font-mono tabular-nums'>{bytesToString(state.memory.value)}</p>
-                    </div>
-                    <div>
-                        <p className='text-muted-foreground'>{__('Disk')}</p>
-                        <p className='truncate font-mono tabular-nums'>{bytesToString(state.disk.value)}</p>
-                    </div>
-                </div>
-            ) : (
-                <div className='h-8' />
-            )}
-            <Trend item={item} className='mt-auto' />
-        </ListRow>
-    );
+/** What the list hands a row to place: its buttons and, while open, its trend line. */
+export interface ServerRowTools {
+    /** The pin and trend buttons, for the row's edge. */
+    readonly actions: ReactNode;
+    /** The trend panel while the user has it open, for under the row; null when closed. */
+    readonly trend: ReactNode;
+    /** Rows of the list, or cards of the grid. */
+    readonly view: ServerListViewMode;
 }
 
 export interface ServerListToolsProps {
     readonly items: readonly ServerListItem[];
-    /** Draws a server as a row of the list view, with the tools strip given to place inside it. */
-    readonly renderRow: (item: ServerListItem, tools: ReactNode, className?: string) => ReactNode;
+    /** Draws a server as a row of the list or a card of the grid, with the tools given to place inside it. */
+    readonly renderRow: (item: ServerListItem, tools: ServerRowTools) => ReactNode;
 }
 
 interface Group {
@@ -159,21 +131,31 @@ interface Group {
 
 const toolButton = (active: boolean) =>
     cn(
-        'inline-flex h-9 items-center gap-1.5 rounded-sm border px-2.5 text-sm transition-colors',
-        active
-            ? 'border-primary/50 bg-primary/15 text-foreground'
-            : 'border-border bg-card text-muted-foreground hover:text-foreground'
+        'inline-flex h-7 items-center gap-1.5 rounded-sm px-2 text-sm transition-colors',
+        active ? 'bg-primary/20 text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
     );
 
 /**
  * The dashboard's server list tools: pin favourites, group by node, list or card view and a live
- * filter, with a trend line for every server. The choices are kept in this browser.
+ * filter, with a trend line each row opens on demand. The choices are kept in this browser.
  */
 export default function ServerListTools({ items, renderRow }: ServerListToolsProps) {
     const [pinned, setPinned] = useStoredState<string[]>(PINNED_KEY, [], isStringArray);
-    const [view, setView] = useStoredState<ViewMode>(VIEW_KEY, 'list', oneOf(['list', 'card'] as const));
+    const [view, setView] = useStoredState<ServerListViewMode>(VIEW_KEY, 'list', oneOf(['list', 'card'] as const));
     const [grouped, setGrouped] = useStoredState<boolean>(GROUP_KEY, false, isBoolean);
     const [filter, setFilter] = useState('');
+    // Trend lines open per row for this visit only.
+    const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+    const toggleTrend = (uuid: string) =>
+        setOpen((current) => {
+            const next = new Set(current);
+
+            if (!next.delete(uuid)) {
+                next.add(uuid);
+            }
+
+            return next;
+        });
 
     const pinnedSet = useMemo(() => new Set(pinned), [pinned]);
     const togglePin = (uuid: string) =>
@@ -204,10 +186,21 @@ export default function ServerListTools({ items, renderRow }: ServerListToolsPro
 
     const shown = groups.reduce((total, group) => total + group.items.length, 0);
 
+    const tools = (item: ServerListItem): ServerRowTools => ({
+        actions: (
+            <>
+                <PinButton pinned={pinnedSet.has(item.uuid)} onToggle={() => togglePin(item.uuid)} />
+                <TrendButton open={open.has(item.uuid)} onToggle={() => toggleTrend(item.uuid)} />
+            </>
+        ),
+        trend: open.has(item.uuid) ? <TrendPanel item={item} /> : null,
+        view,
+    });
+
     return (
         <div>
-            <div className='mb-3 flex flex-wrap items-center gap-2'>
-                <label className='relative min-w-48 flex-1'>
+            <div className='mb-3 flex items-center gap-2'>
+                <label className='relative min-w-0 flex-1'>
                     <span className='sr-only'>{__('Filter servers')}</span>
                     <Search className='pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground' />
                     <input
@@ -215,7 +208,7 @@ export default function ServerListTools({ items, renderRow }: ServerListToolsPro
                         value={filter}
                         onChange={(event) => setFilter(event.currentTarget.value)}
                         placeholder={__('Filter by name, address or node...')}
-                        className='h-9 w-full rounded-sm border border-input-border bg-input pr-8 pl-8 text-sm text-foreground outline-hidden placeholder:text-muted-foreground focus:border-ring'
+                        className='h-9 w-full rounded-md border border-input-border bg-input pr-8 pl-8 text-sm text-foreground outline-hidden placeholder:text-muted-foreground focus:border-ring'
                     />
                     {filter && (
                         <button
@@ -228,40 +221,45 @@ export default function ServerListTools({ items, renderRow }: ServerListToolsPro
                         </button>
                     )}
                 </label>
-                <button
-                    type='button'
-                    aria-pressed={grouped}
-                    onClick={() => setGrouped(!grouped)}
-                    className={toolButton(grouped)}
-                >
-                    <HardDrive className='size-4' />
-                    {__('Group by node')}
-                </button>
-                <div role='group' aria-label={__('View')} className='flex gap-1'>
+                <div className='flex h-9 shrink-0 items-center gap-0.5 rounded-md border border-border bg-card p-0.5'>
                     <button
                         type='button'
-                        aria-pressed={view === 'list'}
-                        aria-label={__('List view')}
-                        title={__('List view')}
-                        onClick={() => setView('list')}
-                        className={toolButton(view === 'list')}
+                        aria-pressed={grouped}
+                        aria-label={__('Group by node')}
+                        title={__('Group by node')}
+                        onClick={() => setGrouped(!grouped)}
+                        className={toolButton(grouped)}
                     >
-                        <LayoutList className='size-4' />
+                        <HardDrive className='size-4' />
+                        <span className='hidden sm:inline'>{__('Group by node')}</span>
                     </button>
-                    <button
-                        type='button'
-                        aria-pressed={view === 'card'}
-                        aria-label={__('Card view')}
-                        title={__('Card view')}
-                        onClick={() => setView('card')}
-                        className={toolButton(view === 'card')}
-                    >
-                        <LayoutGrid className='size-4' />
-                    </button>
+                    <span aria-hidden className='mx-0.5 h-4 w-px bg-border' />
+                    <div role='group' aria-label={__('View')} className='flex gap-0.5'>
+                        <button
+                            type='button'
+                            aria-pressed={view === 'list'}
+                            aria-label={__('List view')}
+                            title={__('List view')}
+                            onClick={() => setView('list')}
+                            className={toolButton(view === 'list')}
+                        >
+                            <LayoutList className='size-4' />
+                        </button>
+                        <button
+                            type='button'
+                            aria-pressed={view === 'card'}
+                            aria-label={__('Card view')}
+                            title={__('Card view')}
+                            onClick={() => setView('card')}
+                            className={toolButton(view === 'card')}
+                        >
+                            <LayoutGrid className='size-4' />
+                        </button>
+                    </div>
                 </div>
             </div>
             {shown === 0 && (
-                <p className='rounded-sm border border-dashed border-border p-6 text-center text-sm text-muted-foreground'>
+                <p className='rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground'>
                     {__('No servers on this page match "{{filter}}".', { filter: filter.trim() })}
                 </p>
             )}
@@ -269,38 +267,19 @@ export default function ServerListTools({ items, renderRow }: ServerListToolsPro
                 group.items.length === 0 ? null : (
                     <section key={group.key} className='mb-4 last:mb-0'>
                         {group.title !== null && (
-                            <h3 className='mb-2 flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase'>
+                            <h3 className='mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground'>
                                 <HardDrive className='size-3.5' />
                                 {group.title}
                                 <span className='rounded-full bg-muted px-1.5 tabular-nums'>{group.items.length}</span>
                             </h3>
                         )}
-                        {view === 'card' ? (
-                            <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
-                                {group.items.map((item) => (
-                                    <ServerTile
-                                        key={item.uuid}
-                                        item={item}
-                                        pinned={pinnedSet.has(item.uuid)}
-                                        onTogglePin={() => togglePin(item.uuid)}
-                                    />
-                                ))}
-                            </div>
-                        ) : (
-                            group.items.map((item, index) => (
-                                <Fragment key={item.uuid}>
-                                    {renderRow(
-                                        item,
-                                        <RowTools
-                                            item={item}
-                                            pinned={pinnedSet.has(item.uuid)}
-                                            onTogglePin={() => togglePin(item.uuid)}
-                                        />,
-                                        index > 0 ? 'mt-2' : undefined
-                                    )}
-                                </Fragment>
-                            ))
-                        )}
+                        <div
+                            className={cn('grid gap-3', view === 'card' && 'items-start sm:grid-cols-2 xl:grid-cols-3')}
+                        >
+                            {group.items.map((item) => (
+                                <Fragment key={item.uuid}>{renderRow(item, tools(item))}</Fragment>
+                            ))}
+                        </div>
                     </section>
                 )
             )}

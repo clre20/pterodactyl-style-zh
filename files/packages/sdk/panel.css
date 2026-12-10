@@ -124,8 +124,8 @@
     --destructive: oklch(0.637 0.208 25.3);
     --destructive-foreground: var(--primary-foreground);
     --border: oklch(1 0 0 / 0.1);
-    --input: oklch(0 0 0 / 0.22);
-    --input-border: oklch(1 0 0 / 0.12);
+    --input: oklch(0.12 0.02 265 / 0.5);
+    --input-border: oklch(1 0 0 / 0.14);
     --ring: color-mix(in oklab, var(--primary) 70%, white);
     --chart-1: oklch(0.797 0.134 211.5);
     --chart-2: oklch(0.852 0.199 91.936);
@@ -145,6 +145,9 @@
 /* Recessed surface on a card (progress tracks, code chips); --muted is identical to --card in the dark theme. */
 :root {
     --sunken: color-mix(in oklab, var(--card) 85%, black);
+    /* Fill of a primary button: the primary colour running into the accent, which is deepened a little so
+       light text stays legible on its bright end. Both stops follow the appearance accent tokens. */
+    --primary-fill: linear-gradient(135deg, var(--primary), color-mix(in oklab, var(--accent) 82%, black));
 }
 
 @media (width >= 40rem) {

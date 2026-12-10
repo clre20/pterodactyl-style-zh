@@ -1,1 +1,0 @@
-import{r as e}from"./chunk.QTnfLwEv.js";import{t}from"./react.DdMT624J.js";import{Ia as n}from"./theme.MxRNMuN_.js";import{t as r}from"./jsx-runtime.C-P1bSr0.js";t();var i=e(r());function a({dark:e,className:t,children:r}){return(0,i.jsx)(`code`,{...n(`Code`,{dark:!!e})(`root`,t),children:r})}export{a as t};

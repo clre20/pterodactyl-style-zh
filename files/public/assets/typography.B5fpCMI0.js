@@ -1,1 +1,0 @@
-var e=`font-header text-lg font-semibold tracking-normal text-foreground`,t=`font-header text-sm font-semibold uppercase tracking-wide text-foreground`;export{e as n,t};

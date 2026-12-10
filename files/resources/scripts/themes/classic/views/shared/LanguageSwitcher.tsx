@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Languages } from 'lucide-react';
+import { Globe } from 'lucide-react';
 import { Button, cn, ContentBox, DropdownMenu, Icon, reloadInLanguage, Select, SpinnerOverlay } from '@/sdk';
 import { __, currentLanguage, LANGUAGES } from '@/sdk';
 import type { AccountLanguageModel } from '@/sdk/theme';
@@ -8,6 +8,8 @@ const langAttribute = (code: string) => (code === 'zh' ? 'zh-Hant' : code);
 
 /** Top bar menu for a signed in user: saves the language on the account and reloads. */
 export function LanguageMenu({ model, triggerClassName }: { model: AccountLanguageModel; triggerClassName?: string }) {
+    const current = model.options.find(({ code }) => code === model.current);
+
     return (
         <>
             <SpinnerOverlay visible={model.saving} />
@@ -15,8 +17,13 @@ export function LanguageMenu({ model, triggerClassName }: { model: AccountLangua
                 triggerClassName={triggerClassName}
                 triggerContent={
                     <>
-                        <Icon icon={Languages} aria-hidden />
+                        <Icon icon={Globe} aria-hidden />
                         <span className='sr-only'>{__('Language')}</span>
+                        {current && (
+                            <span lang={langAttribute(current.code)} className='hidden md:inline' aria-hidden>
+                                {current.label}
+                            </span>
+                        )}
                     </>
                 }
             >
@@ -35,33 +42,33 @@ export function LanguageMenu({ model, triggerClassName }: { model: AccountLangua
     );
 }
 
-/** Sign-in pages: nobody is signed in yet, so the choice is only remembered in this browser. */
+/** Sign-in pages: a segmented toggle; nobody is signed in yet, so the choice is only remembered in this browser. */
 export function AuthLanguageLinks({ className }: { className?: string }) {
     return (
         <div
-            className={cn('flex items-center justify-center gap-2 text-xs', className)}
+            className={cn(
+                'inline-flex items-center gap-1 rounded-xl border border-border bg-card/70 p-1 text-sm shadow-lg backdrop-blur-md',
+                className
+            )}
             role='group'
             aria-label={__('Language')}
         >
-            <Icon icon={Languages} aria-hidden className='w-3.5 h-3.5 text-muted-foreground' />
-            {LANGUAGES.map(({ code, label }, index) => (
-                <span key={code} className='flex items-center gap-2'>
-                    {index > 0 && <span className='text-muted-foreground/50'>·</span>}
-                    <button
-                        type='button'
-                        lang={langAttribute(code)}
-                        aria-pressed={code === currentLanguage}
-                        onClick={() => reloadInLanguage(code)}
-                        className={cn(
-                            'bg-transparent border-0 p-0 cursor-pointer tracking-wide transition-colors duration-150',
-                            code === currentLanguage
-                                ? 'text-foreground font-medium'
-                                : 'text-muted-foreground hover:text-foreground'
-                        )}
-                    >
-                        {label}
-                    </button>
-                </span>
+            {LANGUAGES.map(({ code, label }) => (
+                <button
+                    key={code}
+                    type='button'
+                    lang={langAttribute(code)}
+                    aria-pressed={code === currentLanguage}
+                    onClick={() => reloadInLanguage(code)}
+                    className={cn(
+                        'cursor-pointer rounded-lg border-0 px-4 py-2 tracking-wide transition-colors duration-150',
+                        code === currentLanguage
+                            ? 'bg-primary/25 font-semibold text-foreground'
+                            : 'bg-transparent text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
+                    )}
+                >
+                    {label}
+                </button>
             ))}
         </div>
     );

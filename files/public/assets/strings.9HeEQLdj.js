@@ -1,1 +1,0 @@
-import{D as e,E as t}from"./client.gen.B7d2yez-.js";function n(n){if(!n||n.length===0)return;let r=n.find(e=>e!=null&&e!==``);if(r!==void 0)return e(r)?r:t(r)&&`message`in r?String(r.message):String(r)}function r(e){return e.charAt(0).toUpperCase()+e.slice(1)}export{n,r as t};

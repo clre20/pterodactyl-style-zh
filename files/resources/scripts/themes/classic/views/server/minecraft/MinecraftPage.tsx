@@ -402,9 +402,7 @@ function PropertiesForm({ original, values, disabled, onChange }: PropertiesForm
 
         return (
             <section key={group.id} className='mb-6'>
-                <h3 className='mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
-                    {group.title}
-                </h3>
+                <h3 className='mb-3 text-xs font-semibold text-muted-foreground'>{group.title}</h3>
                 <div className='grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2'>
                     {fields.map((field) => (
                         <div key={field.key} className='min-w-0'>

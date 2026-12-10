@@ -9,7 +9,7 @@ export const table = {
     table: 'w-full border-collapse text-left text-sm',
     head: 'border-b border-border bg-muted/70',
     headerRow: '',
-    headerCell: 'h-10 whitespace-nowrap px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground',
+    headerCell: 'h-10 whitespace-nowrap px-3 text-xs font-semibold tracking-normal text-muted-foreground',
     body: { base: 'divide-y divide-border transition-opacity', variants: fading },
     row: 'transition-colors hover:bg-muted/35',
     cell: 'px-3 py-2.5 align-middle text-foreground',

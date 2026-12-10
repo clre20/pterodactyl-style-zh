@@ -26,6 +26,8 @@ export type { ServerGraphPoint, ServerNetworkPoint, ServerRunState, ServerStatMe
 export interface ServerConsoleModel {
     readonly name: string;
     readonly description: string | null;
+    /** What Wings reports the server doing, shown beside its name; `null` until it is known. */
+    readonly state: ServerRunState | null;
     /** Why most actions are unavailable right now, shown above the console. */
     readonly notice: 'maintenance' | 'installing' | 'transferring' | null;
     /** The server as the API returns it, which the console slots receive. */
@@ -150,16 +152,18 @@ function consoleNotice({ attributes }: Server): ServerConsoleModel['notice'] {
 
 function useServerConsoleModel(): ServerConsoleModel {
     const server = useLoadedServer();
+    const state = useServerStatus();
 
     return useMemo(
         () => ({
             name: server.attributes.name,
             description: server.attributes.description,
+            state,
             notice: consoleNotice(server),
             server,
             features: featureViews(server.attributes.egg_features ?? []),
         }),
-        [server]
+        [server, state]
     );
 }
 
@@ -333,6 +337,7 @@ implementViews({
             default: () => ({
                 name: 'Survival',
                 description: 'A vanilla world.',
+                state: 'running',
                 notice: null,
                 server: fixtureServer(),
                 features: [],
@@ -340,6 +345,7 @@ implementViews({
             installing: () => ({
                 name: 'Survival',
                 description: null,
+                state: 'offline',
                 notice: 'installing',
                 server: fixtureServer('installing'),
                 features: [],
@@ -347,6 +353,7 @@ implementViews({
             maintenance: () => ({
                 name: 'Survival',
                 description: null,
+                state: null,
                 notice: 'maintenance',
                 server: fixtureServer(),
                 features: [],

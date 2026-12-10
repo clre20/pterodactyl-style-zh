@@ -1,28 +1,46 @@
-import { Layers, LogOut, Moon, Sun, UserCog } from 'lucide-react';
+import { CircleUserRound, Cog, Layers, LogOut, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { Avatar, DropdownMenu, Icon, PanelLink, SpinnerOverlay, Tooltip, __ } from '@/sdk';
-import { Main, Slot, View, type AppLayoutLink, type AppLayoutModel, type ViewProps } from '@/sdk/theme';
+import { cn, Main, Slot, View, type AppLayoutLink, type AppLayoutModel, type ViewProps } from '@/sdk/theme';
+import BrandTile from '../shared/BrandTile';
 import { LanguageMenu } from '../shared/LanguageSwitcher';
 
+// The 1.x top bar: pills with an icon, and a label from medium screens up.
 const navItemClass = [
-    'flex h-full shrink-0 items-center px-3 sm:px-6 no-underline text-muted-foreground cursor-pointer',
-    'transition-[background-color,border-color,color,box-shadow] duration-150 hover:bg-popover hover:border-border active:bg-popover/80',
-    'hover:text-foreground active:text-foreground',
-    'hover:shadow-navigation-active active:shadow-navigation-active',
-    'data-[status=active]:shadow-navigation-active',
+    'flex h-10 shrink-0 items-center gap-2 rounded-xl border border-transparent bg-transparent px-2.5 md:px-3',
+    'text-sm whitespace-nowrap no-underline text-muted-foreground cursor-pointer',
+    'transition-[background-color,border-color,color] duration-150',
+    'hover:bg-foreground/6 hover:text-foreground active:text-foreground',
+    'data-[status=active]:bg-(--nav-active) data-[status=active]:text-foreground',
+    'aria-expanded:bg-foreground/6 aria-expanded:text-foreground',
 ].join(' ');
+
+const languageItemClass = cn(navItemClass, 'ml-1 border-border bg-card/40');
+
+// Servers, account, then admin, as the 1.x bar ordered them.
+const linkOrder = { dashboard: 0, account: 1, admin: 2 } satisfies Record<AppLayoutLink['id'], number>;
+const linkLabels = {
+    dashboard: __('Servers'),
+    account: __('Account Settings'),
+    admin: __('Admin'),
+} satisfies Record<AppLayoutLink['id'], string>;
+const linkIcons = { dashboard: Layers, account: CircleUserRound, admin: Cog } satisfies Record<
+    AppLayoutLink['id'],
+    LucideIcon
+>;
 
 const schemeLabels = { dark: __('Dark'), light: __('Light') } as const;
 
 function LinkIcon({ link, user }: { link: AppLayoutLink; user: AppLayoutModel['user'] }) {
-    if (link.id === 'account') {
+    // An uploaded picture stands in for the account icon.
+    if (link.id === 'account' && user.avatar) {
         return (
-            <span className='flex items-center w-5 h-5'>
+            <span className='flex size-5 items-center overflow-hidden rounded-full'>
                 <Avatar name={user.uuid} image={user.avatar} />
             </span>
         );
     }
 
-    return <Icon icon={link.id === 'admin' ? UserCog : Layers} />;
+    return <Icon icon={linkIcons[link.id]} aria-hidden />;
 }
 
 /** Only rendered when the theme offers more than one scheme. */
@@ -56,41 +74,43 @@ function SchemeMenu({
 }
 
 function NavigationBar({ model }: { model: AppLayoutModel }) {
+    const links = [...model.links].sort((a, b) => linkOrder[a.id] - linkOrder[b.id]);
+
     return (
         <div
             data-glass='nav'
             className='w-full bg-background shadow-md overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden'
         >
             <SpinnerOverlay visible={model.signingOut} />
-            <div className='mx-auto flex h-14 w-full max-w-panel items-center'>
+            <div className='mx-auto flex min-h-14 w-full max-w-panel items-center gap-2 py-2 pl-3 pr-1.5 sm:pl-4'>
                 <div id='logo' className='flex-1 min-w-0'>
                     <PanelLink
                         destination={{ to: '/' }}
-                        className='block truncate text-xl sm:text-2xl font-header font-medium px-4 no-underline text-foreground hover:text-accent transition-colors duration-150'
+                        aria-label={model.brand.name}
+                        className='inline-flex max-w-full items-center gap-3 font-header text-lg font-semibold no-underline text-foreground hover:text-foreground'
                     >
-                        {model.brand.logoUrl ? (
-                            <img src={model.brand.logoUrl} alt={model.brand.name} className='h-8 w-auto' />
-                        ) : (
-                            model.brand.name
-                        )}
+                        <BrandTile logoUrl={model.brand.logoUrl} name={model.brand.name} className='size-[34px]' />
+                        <span className='hidden truncate sm:inline'>{model.brand.name}</span>
                     </PanelLink>
                 </div>
-                <div className='flex h-full shrink-0 items-center justify-center'>
+                <div className='flex shrink-0 items-center gap-0.5 sm:gap-1'>
                     <Slot name='nav.items.before' />
                     <View name='app.search' className={navItemClass} />
-                    {model.links.map((link) => (
-                        <Tooltip key={link.id} placement='bottom' content={link.label}>
-                            <PanelLink
-                                destination={link.destination}
-                                exact={link.exact}
-                                className={navItemClass}
-                                aria-label={link.label}
-                            >
-                                <LinkIcon link={link} user={model.user} />
-                            </PanelLink>
-                        </Tooltip>
+                    {links.map((link) => (
+                        <PanelLink
+                            key={link.id}
+                            destination={link.destination}
+                            exact={link.exact}
+                            className={navItemClass}
+                            aria-label={linkLabels[link.id]}
+                        >
+                            <LinkIcon link={link} user={model.user} />
+                            <span className='hidden md:inline' aria-hidden>
+                                {linkLabels[link.id]}
+                            </span>
+                        </PanelLink>
                     ))}
-                    <LanguageMenu model={model.language} triggerClassName={navItemClass} />
+                    <LanguageMenu model={model.language} triggerClassName={languageItemClass} />
                     {model.setScheme && <SchemeMenu model={model} setScheme={model.setScheme} />}
                     <Tooltip placement='bottom' content={__('Sign Out')}>
                         <button

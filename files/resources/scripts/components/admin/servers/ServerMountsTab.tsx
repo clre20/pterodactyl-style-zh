@@ -88,8 +88,8 @@ function ServerMountsContent({ server }: Props) {
                         <span
                             className={
                                 row.original.attributes.mounted
-                                    ? 'text-xs uppercase text-success'
-                                    : 'text-xs uppercase text-muted-foreground'
+                                    ? 'text-xs font-medium text-success'
+                                    : 'text-xs font-medium text-muted-foreground'
                             }
                         >
                             {row.original.attributes.mounted ? __('Mounted') : __('Unmounted')}

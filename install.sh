@@ -116,7 +116,10 @@ if systemctl list-units --type=service --all 2>/dev/null | grep -q pteroq; then
 fi
 
 # Usage statistics are collected by the Laravel scheduler every minute.
-if ! (crontab -l -u "$(stat -c '%U' "$PANEL/artisan")" 2>/dev/null; crontab -l 2>/dev/null; cat /etc/crontab /etc/cron.d/* 2>/dev/null) | grep -q "schedule:run"; then
+# Collected into a variable first: with pipefail, a missing crontab or an empty
+# /etc/cron.d would otherwise fail the whole pipeline and hide a match.
+CRONTABS="$( { crontab -l -u "$(stat -c '%U' "$PANEL/artisan")"; crontab -l; cat /etc/crontab /etc/cron.d/*; } 2>/dev/null || true)"
+if [[ "$CRONTABS" != *"schedule:run"* ]]; then
     echo
     printf '\033[1;33m注意：\033[0m 沒有找到面板排程（schedule:run）。用量統計需要它每分鐘執行，請加入 crontab：\n'
     echo "    * * * * * php $PANEL/artisan schedule:run >> /dev/null 2>&1"
