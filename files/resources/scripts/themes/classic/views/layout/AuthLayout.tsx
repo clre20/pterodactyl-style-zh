@@ -11,7 +11,9 @@ export default function AuthLayout({ model, className, children }: ViewProps<'la
                     className
                 )}
             >
-                <AuthLanguageLinks className='absolute top-4 right-4 sm:top-6 sm:right-6' />
+                <div data-motion='auth-language' className='absolute top-4 right-4 sm:top-6 sm:right-6'>
+                    <AuthLanguageLinks />
+                </div>
                 <Main className='w-full'>{children}</Main>
             </div>
         </AuthBrandContext>

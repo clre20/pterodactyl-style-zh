@@ -1,5 +1,5 @@
 import { CircleUserRound, Cog, Layers, LogOut, Moon, Sun, type LucideIcon } from 'lucide-react';
-import { Avatar, DropdownMenu, Icon, PanelLink, SpinnerOverlay, Tooltip, __ } from '@/sdk';
+import { Avatar, DropdownMenu, Icon, PanelLink, SlidingIndicator, SpinnerOverlay, Tooltip, __ } from '@/sdk';
 import { cn, Main, Slot, View, type AppLayoutLink, type AppLayoutModel, type ViewProps } from '@/sdk/theme';
 import BrandTile from '../shared/BrandTile';
 import { LanguageMenu } from '../shared/LanguageSwitcher';
@@ -94,6 +94,7 @@ function NavigationBar({ model }: { model: AppLayoutModel }) {
                     </PanelLink>
                 </div>
                 <div className='flex shrink-0 items-center gap-0.5 sm:gap-1'>
+                    <SlidingIndicator memoryKey='app-navigation' />
                     <Slot name='nav.items.before' />
                     <View name='app.search' className={navItemClass} />
                     {links.map((link) => (

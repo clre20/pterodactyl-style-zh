@@ -1,0 +1,352 @@
+/*
+ * State-change motion for the glass theme: what moves when something *changes*, never on first paint.
+ *
+ * A one-off change is flagged by `useChangeFlash` (resources/scripts/lib/motion-state.ts), which sets
+ * `data-changed` / `data-changed-from` for one animation cycle; a threshold animates when its attribute
+ * starts to match (CSS starts an animation only when a selector begins to apply, so a live tick that keeps
+ * the same level does not replay it). Timing comes from assets/motion.css, so reduced motion zeroes it all.
+ * Only transform, opacity, colour and box-shadow move, except the one-off announcement collapse.
+ */
+
+/* The flashes a server's coming up or going down paints; override these to recolour them. */
+:root {
+    --motion-state-up:
+        radial-gradient(ellipse 60% 120% at 0% 50%, color-mix(in oklab, var(--success) 50%, transparent), transparent),
+        linear-gradient(90deg, color-mix(in oklab, var(--success) 30%, transparent), transparent 85%);
+    --motion-state-up-ring:
+        inset 0 0 0 1px color-mix(in oklab, var(--success) 60%, transparent),
+        inset 0 0 28px color-mix(in oklab, var(--success) 30%, transparent);
+    --motion-state-down: color-mix(in oklab, var(--destructive) 22%, transparent);
+    --motion-state-down-ring:
+        inset 0 0 0 1px color-mix(in oklab, var(--destructive) 55%, transparent),
+        inset 0 0 24px color-mix(in oklab, var(--destructive) 25%, transparent);
+}
+
+/* Status pills --------------------------------------------------------------------------------------- */
+
+[data-ui='status-pill'][data-part='root'] {
+    transition:
+        color var(--motion-base) var(--ease-out),
+        background-color var(--motion-base) var(--ease-out),
+        border-color var(--motion-base) var(--ease-out);
+}
+
+/* A new state: a springy pop and a ring flashing out in the new tone. */
+[data-ui='status-pill'][data-part='root'][data-changed] {
+    animation:
+        ms-pill-pop var(--motion-spring-duration) var(--ease-spring),
+        ms-pill-ring var(--motion-slower) var(--ease-out);
+}
+
+[data-ui='status-pill'] > [data-pill-label] {
+    display: inline-block;
+}
+
+/* The label is remounted with the new text, so it fades in where the old one was. */
+[data-ui='status-pill'][data-changed] > [data-pill-label] {
+    animation: ms-label-in var(--motion-base) var(--ease-out) backwards;
+}
+
+/* Running breathes softly; starting and stopping blink faster, as something is happening right now. */
+[data-ui='status-pill'][data-status='running'] > [data-part='dot'] {
+    animation: ms-dot-breathe 2.4s var(--ease-in-out) infinite;
+}
+
+[data-ui='status-pill']:is([data-status='starting'], [data-status='stopping']) > [data-part='dot'] {
+    animation: ms-dot-blink 0.8s var(--ease-in-out) infinite;
+}
+
+/* One segment, so the spring easing (not a hand-made peak) supplies the overshoot. */
+@keyframes ms-pill-pop {
+    from {
+        transform: scale(0.82);
+    }
+    to {
+        transform: scale(1);
+    }
+}
+
+@keyframes ms-pill-ring {
+    from {
+        box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 60%, transparent);
+    }
+    to {
+        box-shadow: 0 0 0 9px color-mix(in oklab, currentColor 0%, transparent);
+    }
+}
+
+@keyframes ms-label-in {
+    from {
+        opacity: 0;
+        transform: translateY(-0.4em);
+    }
+}
+
+@keyframes ms-dot-breathe {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 55%, transparent);
+    }
+    50% {
+        box-shadow: 0 0 0 4px color-mix(in oklab, currentColor 0%, transparent);
+    }
+}
+
+@keyframes ms-dot-blink {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.3;
+        transform: scale(0.7);
+    }
+}
+
+/* Server coming up or going down ----------------------------------------------------------------------- */
+
+/* The console header and the dashboard rows paint a tinted, ringed layer behind their content for one
+   cycle: green sweeping in from the left when a server comes up, red fading out when it goes down. The
+   layer is a pseudo-element so the row's own animation (its entrance) is never replaced and replayed. */
+[data-ui='console-header']::before,
+[data-ui='list-row'][data-changed-from]::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transform-origin: left center;
+}
+
+[data-ui='console-header']::before {
+    inset: -0.5rem -0.75rem;
+    border-radius: var(--glass-radius, 0.75rem);
+}
+
+[data-ui='list-row'][data-changed-from] {
+    isolation: isolate;
+}
+
+[data-ui='list-row'][data-changed-from]::before {
+    inset: 0;
+}
+
+/* Up: starting → running (console), warning → success (dashboard). */
+[data-ui='console-header'][data-changed-from='starting'][data-state='running']::before,
+[data-ui='list-row'][data-changed-from='warning'][data-status='success']::before {
+    background: var(--motion-state-up);
+    box-shadow: var(--motion-state-up-ring);
+    animation: ms-sweep-up var(--motion-slower) var(--ease-out);
+}
+
+/* Down: anything → offline (console), success or warning → danger (dashboard). */
+[data-ui='console-header'][data-changed-from][data-state='offline']::before,
+[data-ui='list-row'][data-changed-from][data-status='danger']::before {
+    background: var(--motion-state-down);
+    box-shadow: var(--motion-state-down-ring);
+    animation: ms-fade-down var(--motion-slower) var(--ease-out);
+}
+
+@keyframes ms-sweep-up {
+    0% {
+        opacity: 0;
+        transform: scaleX(0.15);
+    }
+    35% {
+        opacity: 1;
+        transform: scaleX(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scaleX(1);
+    }
+}
+
+@keyframes ms-fade-down {
+    0%,
+    20% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+/* Starting / stopping keep the edge sweep of assets/glass.css, at the shared ambient easing. */
+.dark [data-ui='list-row'][data-status='warning']::after,
+[data-power-state='starting']::after,
+[data-power-state='stopping']::after {
+    animation-timing-function: var(--ease-in-out);
+}
+
+/* Thresholds ------------------------------------------------------------------------------------------- */
+
+/* Metric values ease between their normal, amber (80%) and red (90%) colours instead of jumping. */
+[data-alarm] {
+    transition: color var(--motion-slow) var(--ease-out);
+}
+
+[data-ui='ring-gauge'] [data-part='value'] {
+    transition: fill var(--motion-slow) var(--ease-out);
+}
+
+/* Crossing into danger: one short shake and pulse, only as the level is entered. */
+[data-alarm='danger'] {
+    animation: ms-attention var(--motion-slower) var(--ease-out);
+}
+
+[data-ui='ring-gauge'][data-level='danger'] [data-part='value'] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ms-attention var(--motion-slower) var(--ease-out);
+}
+
+@keyframes ms-attention {
+    0% {
+        transform: none;
+    }
+    15% {
+        transform: translateX(-3px) scale(1.12);
+    }
+    30% {
+        transform: translateX(3px) scale(1.12);
+    }
+    45% {
+        transform: translateX(-2px) scale(1.06);
+    }
+    60% {
+        transform: translateX(2px) scale(1.03);
+    }
+    100% {
+        transform: none;
+    }
+}
+
+/* Power buttons ---------------------------------------------------------------------------------------- */
+
+/* Enabling or disabling as the state changes fades between the lit and the dim look. */
+.dark [data-power-state] [data-ui='button'] {
+    transition:
+        background-color var(--motion-base) var(--ease-out),
+        border-color var(--motion-base) var(--ease-out),
+        color var(--motion-base) var(--ease-out),
+        box-shadow var(--motion-base) var(--ease-out),
+        opacity var(--motion-base) var(--ease-out),
+        transform var(--motion-spring-short) var(--ease-spring);
+}
+
+/* Notices ---------------------------------------------------------------------------------------------- */
+
+/* Alerts (such as "Your panel is up-to-date.") fade and rise in. */
+[data-ui='alert'][data-part='root'] {
+    animation: ms-rise var(--motion-spring-short) var(--ease-spring) backwards;
+}
+
+/* The announcement banner slides down into place and collapses away when dismissed. */
+[data-ui='announcement'] {
+    display: grid;
+    grid-template-rows: 1fr;
+    animation: ms-drop-in var(--motion-spring-duration) var(--ease-spring) backwards;
+    transition:
+        grid-template-rows var(--motion-base) var(--ease-out),
+        margin-top var(--motion-base) var(--ease-out),
+        opacity var(--motion-fast) var(--ease-out),
+        transform var(--motion-base) var(--ease-out);
+}
+
+[data-ui='announcement'] > * {
+    min-height: 0;
+}
+
+[data-ui='announcement'] [data-ui='alert'][data-part='root'] {
+    animation: none;
+}
+
+[data-ui='announcement'][data-leaving] {
+    grid-template-rows: 0fr;
+    margin-top: 0;
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+}
+
+[data-ui='announcement'][data-leaving] > * {
+    overflow: hidden;
+}
+
+/* Expanding sections ----------------------------------------------------------------------------------- */
+
+/* `Collapse` (components/elements/Collapse.tsx): the row grows from 0fr to the content's height with a
+   spring while the content fades and rises in; closing settles straight back. The content is clipped
+   only while it moves, so focus rings and shadows show once it is open. */
+[data-motion='collapse'] {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--motion-fast) var(--ease-out);
+}
+
+[data-motion='collapse'][data-open] {
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--motion-spring-duration) var(--ease-spring);
+}
+
+[data-motion='collapse'] > [data-part='inner'] {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    translate: 0 calc(var(--motion-rise) * -0.5);
+    transition:
+        opacity var(--motion-instant) var(--ease-out),
+        translate var(--motion-fast) var(--ease-out);
+}
+
+[data-motion='collapse'][data-open] > [data-part='inner'] {
+    opacity: 1;
+    translate: none;
+    transition:
+        opacity var(--motion-base) var(--ease-out) calc(var(--motion-stagger) * 1.5),
+        translate var(--motion-spring-duration) var(--ease-spring) calc(var(--motion-stagger) * 1.5);
+    animation: ms-unclip 0s linear var(--motion-spring-duration) forwards;
+}
+
+/* Menus that drop open in place (the collapsed navigation on narrow screens): they unfold from the top
+   each time they are shown, since going from display:none restarts the animation. */
+[data-motion='reveal'] {
+    transform-origin: top;
+    animation: ms-reveal var(--motion-spring-short) var(--ease-spring) backwards;
+}
+
+@keyframes ms-reveal {
+    from {
+        opacity: 0;
+        translate: 0 calc(var(--motion-rise) * -0.5);
+        scale: 1 0.92;
+    }
+}
+
+@keyframes ms-unclip {
+    to {
+        overflow: visible;
+    }
+}
+
+@keyframes ms-rise {
+    from {
+        opacity: 0;
+        transform: translateY(var(--motion-rise));
+    }
+}
+
+@keyframes ms-drop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-24px);
+    }
+}
+
+/* Reduced motion: the timings are already zero; the looping ones stop outright. */
+@media (prefers-reduced-motion: reduce) {
+    [data-ui='status-pill'][data-status] > [data-part='dot'] {
+        animation: none;
+    }
+}

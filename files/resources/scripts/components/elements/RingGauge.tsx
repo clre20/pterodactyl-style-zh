@@ -1,4 +1,9 @@
 import { replaceable, useSkin } from '@/themes/skins';
+import { COUNT_UP_MS, useCountUp, useCountUpText } from '@/lib/motion';
+import { useSpring } from '@/lib/spring';
+
+// Live readings glide in this long, the arc and the number together.
+const RING_TWEEN_MS = 450;
 
 /** The ring's colour below the warning threshold: CPU is `primary`, memory `accent` and disk `cyan` by convention. */
 export type RingGaugeColor = 'primary' | 'accent' | 'cyan' | 'success' | 'neutral';
@@ -60,8 +65,8 @@ function valueLayout(text: string, captioned: boolean): ValueLayout {
 }
 
 /**
- * A circular percentage gauge, as on the console and the admin node cards. The ring draws itself in
- * and eases between readings, unless the viewer prefers reduced motion.
+ * A circular percentage gauge, as on the console and the admin node cards. The ring springs in from 0
+ * with its number counting up, then glides between readings, unless the viewer prefers reduced motion.
  *
  * @example
  * <RingGauge percent={cpu} caption='CPU' color='primary' />
@@ -85,6 +90,16 @@ function CoreRingGauge({
     const level = ringGaugeLevel(known ? percent : null, warningAt, dangerAt);
     const ui = useSkin('RingGauge', { color, level, unavailable: !known });
     const text = value ?? (known ? `${Math.round(percent)}%` : '—');
+    // The arc springs out from 0 on first show with the panel's spring (Appearance → animation bounce),
+    // taking as long as the spring needs to settle, while the number counts up with it.
+    const spring = useSpring();
+    const sprung = useCountUp(filled, {
+        duration: Math.max(COUNT_UP_MS, spring.duration),
+        tweenDuration: RING_TWEEN_MS,
+        easing: spring.easing,
+    });
+    const arc = Math.min(Math.max(sprung, 0), 100);
+    const shownText = useCountUpText(text, { duration: COUNT_UP_MS, tweenDuration: RING_TWEEN_MS, enabled: known });
     const radius = CENTRE - Math.max(stroke, 1) / 2 - 4.5;
     const layout = valueLayout(text, !!caption);
 
@@ -99,7 +114,7 @@ function CoreRingGauge({
         >
             <circle {...ui('track')} cx={CENTRE} cy={CENTRE} r={radius} fill='none' strokeWidth={stroke} />
             {/* Below half a percent the round line cap would draw a lone dot. */}
-            {filled >= 0.5 && (
+            {arc >= 0.5 && (
                 <circle
                     {...ui('indicator')}
                     cx={CENTRE}
@@ -110,12 +125,12 @@ function CoreRingGauge({
                     strokeLinecap='round'
                     pathLength={100}
                     strokeDasharray='100 100'
-                    strokeDashoffset={100 - filled}
+                    strokeDashoffset={100 - arc}
                     transform={`rotate(-90 ${CENTRE} ${CENTRE})`}
                 />
             )}
             <text {...ui('value')} x={CENTRE} y={layout.y} textAnchor='middle' fontSize={layout.fontSize}>
-                {text}
+                {shownText}
             </text>
             {caption && (
                 <text {...ui('caption')} x={CENTRE} y={82} textAnchor='middle' fontSize={11}>

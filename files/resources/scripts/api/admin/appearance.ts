@@ -19,6 +19,8 @@ export interface AdminAppearanceSettings {
     announcement_text: string;
     background_mode: BackgroundMode;
     background_interval: number;
+    /** 0–100, see lib/spring.ts. */
+    bounce: number;
     backgrounds: Record<BackgroundTarget, { name: string; url: string }[]>;
     presets: Record<string, [string, string]>;
     limits: { max_backgrounds: number; max_kilobytes: number; min_width: number; min_height: number };

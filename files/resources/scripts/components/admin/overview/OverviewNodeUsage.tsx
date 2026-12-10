@@ -151,7 +151,7 @@ export default function OverviewNodeUsage({ overview }: { overview: AdminOvervie
             <p className='mb-3 text-sm text-muted-foreground'>
                 {__('Combined live usage of all servers on each node, refreshed every 30 seconds.')}
             </p>
-            <div className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'>
+            <div data-motion='stagger' className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'>
                 {overview.nodes.map((node) => (
                     <NodeCard key={node.id} node={node} />
                 ))}

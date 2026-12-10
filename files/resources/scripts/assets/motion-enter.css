@@ -1,0 +1,239 @@
+/*
+ * Entrances and ambient motion for the glass theme. Timing comes only from the tokens in motion.css,
+ * and only transform-type properties, opacity and filter move, so everything stays on the compositor.
+ * Entrances are CSS animations that run when an element mounts: React re-rendering the same element
+ * with fresh numbers does not replay them, so live stats never set them off again.
+ */
+
+/* Staggered entrance ----------------------------------------------------------------------------- */
+
+/* `data-motion='stagger'` on a container: its children rise in one after another. The index is capped
+   at 10 so a long list does not keep the last rows waiting. `translate` (not `transform`) leaves any
+   hover lift that a child adds with `transform` alone. */
+[data-motion='stagger'] > * {
+    --motion-i: 10;
+    animation: motion-rise var(--motion-spring-duration) var(--ease-spring) backwards;
+    animation-delay: calc(var(--motion-i) * var(--motion-stagger));
+}
+
+[data-motion='stagger'] > :nth-child(1) {
+    --motion-i: 0;
+}
+
+[data-motion='stagger'] > :nth-child(2) {
+    --motion-i: 1;
+}
+
+[data-motion='stagger'] > :nth-child(3) {
+    --motion-i: 2;
+}
+
+[data-motion='stagger'] > :nth-child(4) {
+    --motion-i: 3;
+}
+
+[data-motion='stagger'] > :nth-child(5) {
+    --motion-i: 4;
+}
+
+[data-motion='stagger'] > :nth-child(6) {
+    --motion-i: 5;
+}
+
+[data-motion='stagger'] > :nth-child(7) {
+    --motion-i: 6;
+}
+
+[data-motion='stagger'] > :nth-child(8) {
+    --motion-i: 7;
+}
+
+[data-motion='stagger'] > :nth-child(9) {
+    --motion-i: 8;
+}
+
+[data-motion='stagger'] > :nth-child(10) {
+    --motion-i: 9;
+}
+
+@keyframes motion-rise {
+    from {
+        opacity: 0;
+        translate: 0 var(--motion-rise);
+    }
+    to {
+        opacity: 1;
+        translate: none;
+    }
+}
+
+/* Sign-in card ----------------------------------------------------------------------------------- */
+
+/* The brand side slides in from the left and the form from the right, meeting in the middle; the
+   logo tile (an <img> or the gradient <span>, the brand side's only such child) pops in after them. */
+[data-motion='auth-brand'] {
+    animation: motion-from-left var(--motion-spring-long) var(--ease-spring) backwards;
+}
+
+[data-motion='auth-form'] {
+    animation: motion-from-right var(--motion-spring-long) var(--ease-spring) backwards;
+    animation-delay: var(--motion-stagger);
+}
+
+[data-motion='auth-brand'] > :is(img, span) {
+    animation: motion-pop var(--motion-spring-duration) var(--ease-spring) backwards;
+    animation-delay: calc(var(--motion-stagger) * 4);
+}
+
+[data-motion='auth-language'] > * {
+    animation: motion-fade var(--motion-slower) var(--ease-out) backwards;
+    animation-delay: calc(var(--motion-stagger) * 6);
+}
+
+@keyframes motion-from-left {
+    from {
+        opacity: 0;
+        translate: calc(var(--motion-rise) * -3) 0;
+    }
+    to {
+        opacity: 1;
+        translate: none;
+    }
+}
+
+@keyframes motion-from-right {
+    from {
+        opacity: 0;
+        translate: calc(var(--motion-rise) * 3) 0;
+    }
+    to {
+        opacity: 1;
+        translate: none;
+    }
+}
+
+@keyframes motion-pop {
+    from {
+        opacity: 0;
+        scale: 0.4;
+    }
+    to {
+        opacity: 1;
+        scale: none;
+    }
+}
+
+@keyframes motion-fade {
+    from {
+        opacity: 0;
+        translate: 0 calc(var(--motion-rise) * -0.5);
+    }
+    to {
+        opacity: 1;
+        translate: none;
+    }
+}
+
+/* Background glow ---------------------------------------------------------------------------------- */
+
+/* The glow layer behind the glass (glass.css, `body::before`) drifts and breathes. It moves as one
+   composited layer, so nothing repaints. Scaled up a little first so its edges never come into view
+   while it shifts; `--glow-drift` sets how far it travels. */
+.dark body::before {
+    --glow-drift: 1;
+    animation: motion-glow-drift calc(var(--motion-slower) * 28) var(--ease-in-out) infinite alternate;
+    will-change: translate, scale, opacity;
+}
+
+/* Phones get a gentler drift: less travel over a smaller screen reads the same. */
+@media (max-width: 40rem) {
+    .dark body::before {
+        --glow-drift: 0.5;
+    }
+}
+
+@keyframes motion-glow-drift {
+    0% {
+        opacity: 1;
+        translate: calc(-2.5% * var(--glow-drift)) calc(-2% * var(--glow-drift));
+        scale: calc(1 + 0.08 * var(--glow-drift));
+    }
+    50% {
+        opacity: 0.8;
+        translate: calc(1.5% * var(--glow-drift)) calc(1% * var(--glow-drift));
+        scale: calc(1 + 0.06 * var(--glow-drift));
+    }
+    100% {
+        opacity: 1;
+        translate: calc(2.5% * var(--glow-drift)) calc(2.5% * var(--glow-drift));
+        scale: calc(1 + 0.1 * var(--glow-drift));
+    }
+}
+
+/* Loading skeletons ---------------------------------------------------------------------------------- */
+
+/* A soft highlight sweeps across each placeholder bar instead of the whole bar pulsing. */
+[data-skeleton] {
+    position: relative;
+    overflow: hidden;
+    animation: none;
+}
+
+[data-skeleton]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(
+        100deg,
+        transparent 20%,
+        color-mix(in oklab, var(--foreground) 12%, transparent) 50%,
+        transparent 80%
+    );
+    translate: -100% 0;
+    animation: motion-shimmer calc(var(--motion-slower) * 2) var(--ease-in-out) infinite;
+}
+
+@keyframes motion-shimmer {
+    to {
+        translate: 100% 0;
+    }
+}
+
+/* Toasts ----------------------------------------------------------------------------------------------- */
+
+/* Toasts slide in from the screen edge with a spring, instead of dropping from above. Sonner moves a
+   toast through its `--y` transform; only the not-yet-mounted position and the timing change here. */
+[data-sonner-toaster] [data-sonner-toast] {
+    transition:
+        transform var(--motion-spring-duration) var(--ease-spring),
+        opacity var(--motion-base) var(--ease-out),
+        height var(--motion-base) var(--ease-out),
+        box-shadow var(--motion-fast) var(--ease-out);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-x-position='right'][data-mounted='false'] {
+    --y: translateX(calc(100% + var(--motion-rise) * 2));
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-x-position='left'][data-mounted='false'] {
+    --y: translateX(calc(-100% - var(--motion-rise) * 2));
+}
+
+/* Leaving settles straight out, with no bounce. */
+[data-sonner-toaster] [data-sonner-toast][data-removed='true'] {
+    transition-timing-function: var(--ease-out);
+}
+
+/* Reduced motion ------------------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    [data-motion='stagger'] > *,
+    [data-motion='auth-brand'],
+    [data-motion='auth-form'],
+    [data-motion='auth-brand'] > :is(img, span),
+    [data-motion='auth-language'] > *,
+    .dark body::before,
+    [data-skeleton]::after {
+        animation: none;
+    }
+}

@@ -27,6 +27,7 @@
     "Too many player lookups. Wait a minute and try again.": "查詢玩家的次數過多，請等一分鐘後再試。",
     "\":icon\" is not a Font Awesome Free icon. Copy the name from fontawesome.com, for example \"cube\" or \"fa-solid fa-cube\".": "「:icon」不是 Font Awesome 的免費圖示。請從 fontawesome.com 複製名稱，例如「cube」或「fa-solid fa-cube」。",
     "Announcement": "公告",
+    "Animation bounce": "動畫彈力",
     "Background image": "背景圖片",
     "Background images": "背景圖片",
     "Background images must be at least :width × :height pixels.": "背景圖片至少需要 :width × :height 像素。",

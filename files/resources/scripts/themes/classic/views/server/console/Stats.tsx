@@ -1,6 +1,6 @@
 import type React from 'react';
 import { Clock, CloudDownload, CloudUpload, Cpu, HardDrive, MemoryStick, Wifi, type LucideIcon } from 'lucide-react';
-import { __, bytesToString, cn, CopyOnClick, RingGauge, Watermark, type RingGaugeColor } from '@/sdk';
+import { __, bytesToString, cn, CopyOnClick, CountUp, RingGauge, Watermark, type RingGaugeColor } from '@/sdk';
 import type { ServerRunState, ViewProps } from '@/sdk/theme';
 
 const card = 'relative overflow-hidden rounded-xl border border-border bg-card shadow-lg';
@@ -179,10 +179,10 @@ function InfoCard({ model }: { model: StatsModel }) {
             </Figure>
             <div className='relative grid grid-cols-2 gap-2'>
                 <Figure label={__('Inbound')} icon={CloudDownload}>
-                    {offline ? '—' : bytesToString(model.network.rx)}
+                    <CountUp value={offline ? '—' : bytesToString(model.network.rx)} />
                 </Figure>
                 <Figure label={__('Outbound')} icon={CloudUpload}>
-                    {offline ? '—' : bytesToString(model.network.tx)}
+                    <CountUp value={offline ? '—' : bytesToString(model.network.tx)} />
                 </Figure>
             </div>
         </div>
@@ -191,7 +191,7 @@ function InfoCard({ model }: { model: StatsModel }) {
 
 export default function Stats({ model, className }: ViewProps<'server.stats'>) {
     return (
-        <div className={cn('grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4', className)}>
+        <div data-motion='stagger' className={cn('grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4', className)}>
             <CpuCard model={model} />
             <MemoryCard model={model} />
             <DiskCard model={model} />

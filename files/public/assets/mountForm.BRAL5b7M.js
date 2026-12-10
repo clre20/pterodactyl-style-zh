@@ -1,0 +1,1 @@
+import{f as e}from"./client.gen.CI0CD4Vz.js";var t=t=>{if(t.length<2)return e(`A name must be at least {{min}} characters.`,{min:2});if(t.length>64)return e(`A name must not exceed {{max}} characters.`,{max:64})};export{t};

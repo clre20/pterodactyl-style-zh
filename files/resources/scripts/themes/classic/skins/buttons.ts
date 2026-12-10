@@ -2,7 +2,7 @@ import type { CompleteSkin } from '@/sdk/theme';
 
 export const button = {
     root: {
-        base: 'relative inline-block rounded-lg border p-2 text-sm font-semibold transition-[background-color,border-color,color,box-shadow,filter] duration-150 disabled:cursor-default disabled:opacity-50',
+        base: 'relative inline-block rounded-lg border p-2 text-sm font-semibold transition-[background-color,border-color,color,box-shadow,filter] duration-150 disabled:cursor-not-allowed disabled:opacity-60 disabled:saturate-50',
         variants: {
             color: {
                 primary: 'bg-primary border-primary text-primary-foreground',
@@ -18,7 +18,7 @@ export const button = {
                 xlarge: 'p-4 w-full',
             },
             secondary: {
-                true: 'border-border bg-transparent text-foreground hover:not-disabled:border-popover hover:not-disabled:bg-popover hover:not-disabled:text-foreground',
+                true: 'border-input-border bg-transparent text-foreground hover:not-disabled:border-foreground/40 hover:not-disabled:bg-popover hover:not-disabled:text-foreground',
             },
         },
         compoundVariants: [

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { applySpring, clampBounce, DEFAULT_BOUNCE } from '@/lib/spring';
 
 /**
  * Admin → Settings → Appearance, as the server renders it into `window.SiteConfiguration.appearance`
@@ -17,6 +18,8 @@ export interface AppearanceBootstrap {
         /** Seconds between slideshow images. */
         interval: number;
     };
+    /** How springy every animation is, 0 (no overshoot) to 100 (wildly bouncy); see lib/spring.ts. */
+    bounce: number;
 }
 
 export type AnnouncementLevel = 'info' | 'success' | 'warning' | 'danger';
@@ -28,13 +31,21 @@ const empty: AppearanceBootstrap = {
     footerText: null,
     announcement: null,
     backgrounds: { page: [], login: [], mode: 'random', interval: 30 },
+    bounce: DEFAULT_BOUNCE,
 };
 
 const fromWindow = (): AppearanceBootstrap => {
     const value = (window as { SiteConfiguration?: { appearance?: Partial<AppearanceBootstrap> | null } })
         .SiteConfiguration?.appearance;
 
-    return value ? { ...empty, ...value, backgrounds: { ...empty.backgrounds, ...value.backgrounds } } : empty;
+    return value
+        ? {
+              ...empty,
+              ...value,
+              backgrounds: { ...empty.backgrounds, ...value.backgrounds },
+              bounce: clampBounce(value.bounce),
+          }
+        : empty;
 };
 
 let current: AppearanceBootstrap = 'window' in globalThis ? fromWindow() : empty;
@@ -123,14 +134,18 @@ export function applyAppearanceColors(colors: AppearanceBootstrap['colors']): vo
     }
 }
 
-/** Replaces the values in use, such as after the admin saves the appearance settings, and re-applies the colours. */
+/** Replaces the values in use, such as after the admin saves the appearance settings, and re-applies the colours and spring. */
 export function setAppearance(next: AppearanceBootstrap): void {
     current = next;
     applyAppearanceColors(next.colors);
+    applySpring(next.bounce);
     for (const listener of listeners) {
         listener();
     }
 }
 
 /** Called once from the entry point, before the first render, so the page never flashes the default colours. */
-export const bootAppearance = (): void => applyAppearanceColors(current.colors);
+export const bootAppearance = (): void => {
+    applyAppearanceColors(current.colors);
+    applySpring(current.bounce);
+};

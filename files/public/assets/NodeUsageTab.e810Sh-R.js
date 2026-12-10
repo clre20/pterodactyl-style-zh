@@ -1,0 +1,1 @@
+import{r as e}from"./chunk.QTnfLwEv.js";import{t}from"./jsx-runtime.C-P1bSr0.js";import{t as n}from"./useNodeDetail.C0l6_RyK.js";import{t as r}from"./SubjectUsage.iE34e789.js";var i=e(t());function a(){let{node:e}=n();return(0,i.jsx)(r,{subject:`nodes`,id:e.attributes.id})}export{a as default};

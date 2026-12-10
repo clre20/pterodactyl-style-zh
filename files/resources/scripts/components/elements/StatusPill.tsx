@@ -1,5 +1,6 @@
 import type React from 'react';
 import { __ } from '@/i18n';
+import { useChangeFlash } from '@/lib/motion-state';
 import { replaceable, useSkin } from '@/themes/skins';
 
 /** The colour of a status pill: green, grey, yellow, red or blue. */
@@ -76,15 +77,21 @@ export function statusPillPreset(status: StatusPillPreset): StatusPillLook {
  */
 function CoreStatusPill({ status, tone, label, pulse, className, ...props }: StatusPillProps) {
     const preset = status ? statusPillPreset(status) : undefined;
+    const resolvedTone = tone ?? preset?.tone ?? 'neutral';
+    const text = label ?? preset?.label;
     const ui = useSkin('StatusPill', {
-        tone: tone ?? preset?.tone ?? 'neutral',
+        tone: resolvedTone,
         pulse: pulse ?? preset?.pulse ?? false,
     });
+    // A new state (not the first render) pops the pill and fades its label in; see assets/motion-state.css.
+    const flash = useChangeFlash(`${status ?? ''}:${resolvedTone}:${text ?? ''}`);
 
     return (
-        <span {...ui('root', className)} {...props}>
+        <span {...ui('root', className)} data-status={status} data-changed={flash.changed || undefined} {...props}>
             <span aria-hidden {...ui('dot')} />
-            {label ?? preset?.label}
+            <span key={text} data-pill-label=''>
+                {text}
+            </span>
         </span>
     );
 }

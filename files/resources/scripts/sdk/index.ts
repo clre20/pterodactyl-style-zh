@@ -55,6 +55,8 @@ export {
 export { default as Watermark, type WatermarkProps, type WatermarkTone } from '@/components/elements/Watermark';
 export { default as WatermarkCard, type WatermarkCardProps } from '@/components/elements/WatermarkCard';
 export { default as StatTile, type StatTileProps, type StatTileTone } from '@/components/elements/StatTile';
+export { default as CountUp, type CountUpProps } from '@/components/elements/CountUp';
+export { useCountUp, useCountUpText, type CountUpOptions } from '@/lib/motion';
 export { default as PageFooter, type PageFooterProps } from '@/components/elements/PageFooter';
 export { default as Badge, type BadgeProps, type BadgeSize, type BadgeVariant } from '@/components/elements/Badge';
 export {
@@ -82,6 +84,7 @@ export {
 export { default as SpinnerOverlay, type SpinnerOverlayProps } from '@/components/elements/SpinnerOverlay';
 export { default as ErrorBoundary } from '@/components/elements/ErrorBoundary';
 export { default as Portal } from '@/components/elements/Portal';
+export { default as Collapse, type CollapseProps } from '@/components/elements/Collapse';
 export { default as InputSpinner } from '@/components/elements/InputSpinner';
 export {
     TextInput as Input,
@@ -100,6 +103,13 @@ export {
     type SubNavigationProps,
 } from '@/components/elements/SubNavigation';
 export { default as SubNavigationLayout } from '@/components/elements/SubNavigationLayout';
+export {
+    default as SlidingIndicator,
+    useSlidingIndicator,
+    SLIDING_INDICATOR_SELECTOR,
+    type SlidingIndicatorOptions,
+    type SlidingIndicatorProps,
+} from '@/components/elements/SlidingIndicator';
 export { default as NavigationLabel, type NavigationLabelProps } from '@/extensions/NavigationLabel';
 export { Form, useAppForm, useFieldContext, useFormContext, type AppForm, type SelectOption } from '@/components/form';
 export { default as Select, type SelectGroup, type SelectProps, type SelectValue } from '@/components/ui/Select';
@@ -128,6 +138,7 @@ export { onThemeChange, notifyThemeChange, readThemeToken } from './theme';
 export { bytesToString, ip, mbToBytes } from '@/lib/formatters';
 export { formatDate, fromNow } from '@/lib/dates';
 export { generateSecurePassword } from '@/lib/passwords';
+export { useChangeFlash, CHANGE_FLASH_MS, type ChangeFlash } from '@/lib/motion-state';
 export { useDebouncedCallback, type DebouncedCallback } from '@/plugins/useDebouncedCallback';
 export { useShortcut, type Shortcut } from '@/plugins/useShortcut';
 export { useCurrentResource, type ExtensionResourceContext } from '@/extensions/resourceContext';

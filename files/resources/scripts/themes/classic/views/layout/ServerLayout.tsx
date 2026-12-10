@@ -6,7 +6,7 @@ import { tabLabel } from './tabLabel';
 /** An icon in the row; it is named once the navigation collapses or moves it into the menu. */
 function AdminLinkLabel({ placement }: { placement: 'row' | 'menu' }) {
     return (
-        <span className='inline-flex items-center gap-2 align-top' title={__('Open server administration')}>
+        <span className='inline-flex items-center gap-2 align-middle' title={__('Open server administration')}>
             <Icon icon={ExternalLink} aria-hidden />
             <span className={placement === 'row' ? 'sr-only in-data-collapsed:not-sr-only' : undefined}>
                 {__('Open Admin Area')}

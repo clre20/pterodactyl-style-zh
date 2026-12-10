@@ -1,0 +1,378 @@
+/*
+ * Interaction motion for the glass theme: hover lifts, presses, sliding selection indicators, focus
+ * rings, toggles and popovers. Timing comes only from the tokens in motion.css (zero under reduced
+ * motion), and only transform-like properties, opacity, box-shadow and filter animate. Hover effects
+ * are limited to devices that really hover, so a tap never leaves a card stuck in its hover state.
+ *
+ * Rules are unlayered so they win over the skins' utilities; the host rule alone sits in the base layer
+ * so a utility such as `lg:sticky` keeps the host's own positioning.
+ */
+
+/* Tokens: the accent edge of a hovered card and the sheen of a call-to-action button. */
+:root {
+    --motion-hover-edge: color-mix(in oklab, var(--primary) 55%, transparent);
+    --motion-sheen: linear-gradient(105deg, transparent 30%, oklch(1 0 0 / 0.3) 50%, transparent 70%);
+}
+
+/* Sliding indicators (components/elements/SlidingIndicator) -------------------------------------- */
+
+@layer base {
+    [data-indicator-host] {
+        position: relative;
+        isolation: isolate;
+    }
+}
+
+[data-motion-indicator] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform;
+    transition:
+        transform var(--motion-spring-short) var(--ease-spring),
+        width var(--motion-spring-short) var(--ease-spring),
+        height var(--motion-spring-short) var(--ease-spring),
+        opacity var(--motion-fast) var(--ease-out);
+}
+
+[data-motion-indicator][data-visible] {
+    opacity: 1;
+}
+
+/* The indicator paints the selected item's highlight while it is shown. */
+[data-indicator-target] {
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+.dark [data-glass='nav'] [data-motion-indicator],
+.dark .glass-subnav [data-motion-indicator] {
+    background-color: var(--nav-active);
+    box-shadow: 0 4px 16px -6px color-mix(in oklab, var(--primary) 55%, transparent);
+}
+
+.dark [data-page-content] div:has(> div > [data-nav-item]) > div > [data-motion-indicator] {
+    background-image: var(--tab-active);
+    box-shadow: 0 6px 18px -6px color-mix(in oklab, var(--primary) 60%, transparent);
+}
+
+.dark [data-glass='sidebar'] [data-motion-indicator] {
+    background-color: var(--nav-active);
+    box-shadow: inset 0 0 0 1px var(--nav-active-ring);
+}
+
+/* Navigation items press in a little. */
+:is([data-glass='nav'], [data-glass='sidebar'], [data-indicator-host]) :is(a, button) {
+    transition:
+        color var(--motion-fast) var(--ease-out),
+        background-color var(--motion-fast) var(--ease-out),
+        border-color var(--motion-fast) var(--ease-out),
+        scale var(--motion-spring-short) var(--ease-spring);
+}
+
+:is([data-glass='nav'], [data-glass='sidebar'], [data-indicator-host]) :is(a, button):active {
+    scale: 0.96;
+    transition-duration: var(--motion-instant);
+}
+
+/* Interactive cards -------------------------------------------------------------------------------- */
+
+.dark [data-ui='list-row'][data-part='root'][data-interactive] {
+    transition:
+        background-color var(--motion-fast) var(--ease-out),
+        border-color var(--motion-fast) var(--ease-out),
+        color var(--motion-fast) var(--ease-out),
+        box-shadow var(--motion-base) var(--ease-out),
+        translate var(--motion-spring-short) var(--ease-spring),
+        scale var(--motion-spring-short) var(--ease-spring);
+}
+
+[data-ui='admin-overview-stats'] > [data-part='stat'] {
+    transition: translate var(--motion-spring-short) var(--ease-spring);
+}
+
+[data-ui='admin-overview-stats'] [data-ui='stat-tile'] {
+    transition:
+        border-color var(--motion-fast) var(--ease-out),
+        box-shadow var(--motion-base) var(--ease-out);
+}
+
+:is([data-ui='list-row'][data-interactive], [data-ui='admin-overview-stats'])
+    :is([data-ui='server-icon'][data-part='tile'], [data-ui='list-row'][data-part='icon']) {
+    transition:
+        scale var(--motion-spring-short) var(--ease-spring),
+        rotate var(--motion-spring-short) var(--ease-spring);
+}
+
+[data-ui='watermark'] {
+    transition:
+        translate var(--motion-spring-duration) var(--ease-spring),
+        rotate var(--motion-spring-duration) var(--ease-spring),
+        scale var(--motion-spring-duration) var(--ease-spring);
+}
+
+.dark [data-ui='list-row'][data-part='root'][data-interactive]:focus-visible,
+[data-ui='admin-overview-stats'] > [data-part='stat']:focus-visible {
+    translate: 0 var(--motion-lift);
+}
+
+@media (hover: hover) {
+    .dark [data-ui='list-row'][data-part='root'][data-interactive]:hover {
+        translate: 0 var(--motion-lift);
+        border-color: var(--motion-hover-edge);
+        box-shadow:
+            0 14px 34px -12px color-mix(in oklab, var(--primary) 55%, transparent),
+            var(--glass-shadow);
+    }
+
+    .dark [data-ui='list-row'][data-part='root'][data-interactive]:active {
+        scale: 0.99;
+    }
+
+    [data-ui='list-row'][data-interactive]:hover
+        :is([data-ui='server-icon'][data-part='tile'], [data-ui='list-row'][data-part='icon']) {
+        scale: 1.1;
+        rotate: -6deg;
+    }
+
+    [data-ui='admin-overview-stats'] > [data-part='stat']:hover {
+        translate: 0 var(--motion-lift);
+    }
+
+    .dark [data-ui='admin-overview-stats'] > [data-part='stat']:hover [data-ui='stat-tile'] {
+        --motion-stat-edge: color-mix(in oklab, var(--overview-stat-color, var(--primary)) 55%, transparent);
+        border-color: var(--motion-stat-edge);
+        box-shadow:
+            0 16px 36px -14px color-mix(in oklab, var(--overview-stat-color, var(--primary)) 60%, transparent),
+            var(--glass-shadow);
+    }
+
+    :is([data-ui='admin-overview-stats'] > [data-part='stat'], [data-ui='list-row'][data-interactive]):hover
+        [data-ui='watermark'] {
+        translate: -6px -8px;
+        rotate: -14deg;
+        scale: 1.08;
+    }
+
+    /* Table rows (admin lists, keys, files): an accent bar grows in at the row's start. */
+    [data-ui='table'][data-part='row']:hover > :first-child {
+        box-shadow: inset 3px 0 0 var(--primary);
+    }
+}
+
+[data-ui='table'][data-part='row'] > :first-child {
+    box-shadow: inset 0 0 0 var(--primary);
+    transition: box-shadow var(--motion-spring-short) var(--ease-spring);
+}
+
+/* Buttons ------------------------------------------------------------------------------------------ */
+
+[data-ui='button'][data-part='root'] {
+    transition:
+        background-color var(--motion-fast) var(--ease-out),
+        border-color var(--motion-fast) var(--ease-out),
+        color var(--motion-fast) var(--ease-out),
+        box-shadow var(--motion-fast) var(--ease-out),
+        filter var(--motion-fast) var(--ease-out),
+        opacity var(--motion-fast) var(--ease-out),
+        scale var(--motion-spring-short) var(--ease-spring);
+}
+
+[data-ui='button'][data-part='root']:active:not(:disabled) {
+    scale: 0.96;
+    transition-duration: var(--motion-instant);
+}
+
+/* Gradient call-to-action buttons: a light sheen sweeps across on hover. */
+.dark [data-ui='button'][data-color='primary']:not([data-secondary], :disabled, [data-power-state] *) {
+    overflow: hidden;
+}
+
+.dark [data-ui='button'][data-color='primary']:not([data-secondary], :disabled, [data-power-state] *)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--motion-sheen);
+    translate: -110% 0;
+}
+
+/* Icons in buttons and links that are named by their label (icon buttons) tilt; refresh icons turn.
+   Icons that already turn to show a state (chevrons) are left alone. */
+:is(button, a)[aria-label] > svg:not([class*='rotate'], [class*='lucide-chevron']),
+:is(button, a) :is(.lucide-refresh-cw, .lucide-refresh-ccw, .lucide-rotate-cw, .lucide-rotate-ccw),
+.lucide-globe {
+    transition:
+        scale var(--motion-spring-short) var(--ease-spring),
+        rotate var(--motion-spring-duration) var(--ease-spring);
+}
+
+[aria-expanded='true'] > .lucide-globe {
+    rotate: 180deg;
+}
+
+@media (hover: hover) {
+    .dark [data-ui='button'][data-color='primary']:not([data-secondary], :disabled, [data-power-state] *):hover::after {
+        translate: 110% 0;
+        transition: translate var(--motion-slower) var(--ease-out);
+    }
+
+    :is(button, a)[aria-label]:hover
+        > svg:not([class*='rotate'], [class*='lucide-chevron'], [class*='lucide-refresh'], [class*='lucide-rotate']) {
+        scale: 1.12;
+        rotate: -8deg;
+    }
+
+    :is(button, a):hover :is(.lucide-refresh-cw, .lucide-rotate-cw) {
+        rotate: 180deg;
+    }
+
+    :is(button, a):hover :is(.lucide-refresh-ccw, .lucide-rotate-ccw) {
+        rotate: -180deg;
+    }
+}
+
+/* Power buttons: on release a ring in the signal's colour (green start, red stop) pulses outwards. The
+   pressed state sets the ring at once, the release lets it expand and fade. */
+.dark [data-power-state] [data-ui='button'] {
+    --power-ring: color-mix(in oklab, var(--power) 65%, transparent);
+    box-shadow:
+        0 0 18px color-mix(in oklab, var(--power) 26%, transparent),
+        0 0 0 14px color-mix(in oklab, var(--power) 0%, transparent);
+    /* motion-state.css's enable/disable fade, plus the slower ring and the press. */
+    transition:
+        background-color var(--motion-base) var(--ease-out),
+        border-color var(--motion-base) var(--ease-out),
+        color var(--motion-base) var(--ease-out),
+        opacity var(--motion-base) var(--ease-out),
+        box-shadow var(--motion-slow) var(--ease-out),
+        transform var(--motion-spring-short) var(--ease-spring),
+        scale var(--motion-spring-short) var(--ease-spring);
+}
+
+.dark [data-power-state] [data-ui='button'][data-color='grey'] {
+    box-shadow:
+        0 0 0 0 transparent,
+        0 0 0 14px color-mix(in oklab, var(--power) 0%, transparent);
+}
+
+.dark [data-power-state] [data-ui='button']:hover:not(:disabled) {
+    box-shadow:
+        0 0 24px color-mix(in oklab, var(--power) 42%, transparent),
+        0 0 0 14px color-mix(in oklab, var(--power) 0%, transparent);
+}
+
+.dark [data-power-state] [data-ui='button']:active:not(:disabled) {
+    transform: none;
+    scale: 0.94;
+    box-shadow:
+        0 0 24px color-mix(in oklab, var(--power) 42%, transparent),
+        0 0 0 3px var(--power-ring);
+    transition-duration: 0s;
+}
+
+/* Inputs ------------------------------------------------------------------------------------------- */
+
+/* The focus ring (a box-shadow) springs out instead of fading in. */
+:is([data-ui='input'], [data-ui='text-area'], [data-ui='select'])[data-part='root'],
+[data-ui='number-input'][data-part='input'] {
+    transition:
+        background-color var(--motion-fast) var(--ease-out),
+        border-color var(--motion-fast) var(--ease-out),
+        color var(--motion-fast) var(--ease-out),
+        box-shadow var(--motion-spring-short) var(--ease-spring);
+}
+
+/* Checkboxes squeeze when pressed and bounce back; the check pops in. */
+[data-ui='checkbox'][data-part='root'] {
+    transition:
+        background-color var(--motion-fast) var(--ease-out),
+        border-color var(--motion-fast) var(--ease-out),
+        scale var(--motion-spring-short) var(--ease-spring);
+}
+
+[data-ui='checkbox'][data-part='root']:active:not([data-disabled]) {
+    scale: 0.8;
+    transition-duration: var(--motion-instant);
+}
+
+[data-ui='checkbox'][data-part='root'][data-checked] svg {
+    animation: motion-check-pop var(--motion-spring-short) var(--ease-spring) backwards;
+}
+
+/* Switches: the thumb travels with a spring and stretches while pressed. It moves by translate, not by
+   the skin's `left`, so the travel stays on the compositor. */
+[data-ui='switch'][data-part='control'] {
+    transition:
+        background-color var(--motion-fast) var(--ease-out),
+        border-color var(--motion-fast) var(--ease-out),
+        filter var(--motion-fast) var(--ease-out);
+}
+
+[data-ui='switch'][data-part='thumb'] {
+    left: 0.125rem;
+    transition:
+        translate var(--motion-spring-short) var(--ease-spring),
+        scale var(--motion-spring-short) var(--ease-spring),
+        background-color var(--motion-fast) var(--ease-out),
+        border-color var(--motion-fast) var(--ease-out);
+}
+
+/* The track is 3rem wide inside its 1px border, the thumb 1.125rem with a 0.125rem inset on each side. */
+[data-ui='switch'][data-part='thumb'][data-checked] {
+    translate: calc(1.625rem - 2px) -50%;
+}
+
+[data-ui='switch'][data-part='control']:active:not([data-disabled]) > [data-part='thumb'] {
+    scale: 1.25 0.9;
+}
+
+/* Popovers ----------------------------------------------------------------------------------------- */
+
+/* Menus and select lists grow from their anchor with a little spring and leave quickly. */
+[data-ui='dropdown-menu'][data-part='root'],
+[data-ui='select'][data-part='popup'] {
+    transform-origin: var(--transform-origin);
+    transition:
+        opacity var(--motion-fast) var(--ease-out),
+        scale var(--motion-spring-short) var(--ease-spring),
+        translate var(--motion-spring-short) var(--ease-spring);
+}
+
+:is([data-ui='dropdown-menu'][data-part='root'], [data-ui='select'][data-part='popup'])[data-starting-style] {
+    opacity: 0;
+    scale: 0.86;
+}
+
+:is(
+        [data-ui='dropdown-menu'][data-part='root'],
+        [data-ui='select'][data-part='popup']
+    )[data-starting-style][data-side='bottom'] {
+    translate: 0 -6px;
+}
+
+:is(
+        [data-ui='dropdown-menu'][data-part='root'],
+        [data-ui='select'][data-part='popup']
+    )[data-starting-style][data-side='top'] {
+    translate: 0 6px;
+}
+
+:is([data-ui='dropdown-menu'][data-part='root'], [data-ui='select'][data-part='popup'])[data-ending-style] {
+    opacity: 0;
+    scale: 0.94;
+    transition-duration: var(--motion-instant);
+    transition-timing-function: var(--ease-out);
+}
+
+@keyframes motion-check-pop {
+    from {
+        opacity: 0;
+        scale: 0.3;
+        rotate: -20deg;
+    }
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { __, Dialog, Form, Switch, useAppForm, type ScheduleFormValues } from '@/sdk';
+import { __, Collapse, Dialog, Form, Switch, useAppForm, type ScheduleFormValues } from '@/sdk';
 import ScheduleCheatsheet from './ScheduleCheatsheet';
 
 interface Props {
@@ -62,7 +62,9 @@ function ScheduleForm({ values, editing, onSubmit, onClose }: Omit<Props, 'open'
                     checked={showCheatsheet}
                     onChange={() => setShowCheatsheet((shown) => !shown)}
                 />
-                {showCheatsheet && <ScheduleCheatsheet />}
+                <Collapse open={showCheatsheet}>
+                    <ScheduleCheatsheet />
+                </Collapse>
             </div>
             <div className='mt-6 bg-card border border-border shadow-inner p-4 rounded-sm'>
                 <form.AppField name='onlyWhenOnline'>

@@ -67,7 +67,7 @@ const Legend = ({ series }: { series: UsageLineSeries[] }) => (
 /** Summary tiles for a range's totals. */
 export function UsageSummary({ totals, onlineLabel }: { totals: UsageTotals; onlineLabel: string }) {
     return (
-        <div className={USAGE_TILE_GRID}>
+        <div data-motion='stagger' className={USAGE_TILE_GRID}>
             <Stat
                 icon={Cpu}
                 label={__('CPU average / peak')}
@@ -115,7 +115,7 @@ export function UsageChartGrid({ series, range }: { series: UsagePoint[]; range:
     );
 
     return (
-        <div className='grid grid-cols-1 gap-2 sm:gap-4 lg:grid-cols-2'>
+        <div data-motion='stagger' className='grid grid-cols-1 gap-2 sm:gap-4 lg:grid-cols-2'>
             <ChartCard title={__('CPU (%)')} legend={<Legend series={CPU_SERIES} />}>
                 {chart(CPU_SERIES, formatPercent)}
             </ChartCard>

@@ -1,7 +1,13 @@
 @import '../../../packages/sdk/panel.css';
 /* Panel-only: the bundled fonts and the dark glass surfaces of the classic look. */
 @import './fonts.css';
+@import './motion.css';
+@import './motion-enter.css';
 @import './glass.css';
+/* State-change motion; after glass.css so it can retime the glass transitions. */
+@import './motion-state.css';
+/* Hover, press, focus and sliding-indicator motion; after glass.css for the same reason. */
+@import './motion-interaction.css';
 /* Egg server icons (Font Awesome Free webfonts) and the admin overview. */
 @import './overview-icons.css';
 @source '../**/*.{ts,tsx}';

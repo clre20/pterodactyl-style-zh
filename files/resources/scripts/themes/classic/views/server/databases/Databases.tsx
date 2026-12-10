@@ -36,7 +36,15 @@ interface DatabaseDialogProps {
     onClose: () => void;
 }
 
-function CreateDatabaseDialog({ model, onClose }: { model: ServerDatabasesModel; onClose: () => void }) {
+function CreateDatabaseDialog({
+    model,
+    open,
+    onClose,
+}: {
+    model: ServerDatabasesModel;
+    open: boolean;
+    onClose: () => void;
+}) {
     const form = useAppForm({
         defaultValues: { databaseName: '', connectionsFrom: '' },
         onSubmit: async ({ value }) => {
@@ -53,7 +61,7 @@ function CreateDatabaseDialog({ model, onClose }: { model: ServerDatabasesModel;
         <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
                 <Dialog
-                    open
+                    open={open}
                     title={__('Create new database')}
                     preventExternalClose={isSubmitting}
                     hideCloseIcon={isSubmitting}
@@ -113,7 +121,7 @@ function CreateDatabaseDialog({ model, onClose }: { model: ServerDatabasesModel;
 
 const CreateDatabaseButton = ({ model }: { model: ServerDatabasesModel }) => (
     <Dialog.Trigger trigger={({ onClick }) => <NewButton onClick={onClick}>{__('New database')}</NewButton>}>
-        {({ open, onClose }) => open && <CreateDatabaseDialog model={model} onClose={onClose} />}
+        {({ open, onClose }) => <CreateDatabaseDialog model={model} open={open} onClose={onClose} />}
     </Dialog.Trigger>
 );
 

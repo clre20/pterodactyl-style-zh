@@ -30,7 +30,10 @@ export default function AuthCard({ title, submit, className, children }: Props) 
                 data-glass='auth'
                 className='grid w-full overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-lg md:grid-cols-2'
             >
-                <div className='relative flex items-center gap-4 px-7 pt-7 text-left md:flex-col md:justify-center md:gap-5 md:border-r md:border-border md:p-10 md:text-center'>
+                <div
+                    data-motion='auth-brand'
+                    className='relative flex items-center gap-4 px-7 pt-7 text-left md:flex-col md:justify-center md:gap-5 md:border-r md:border-border md:p-10 md:text-center'
+                >
                     <div
                         aria-hidden
                         className='pointer-events-none absolute inset-0 hidden md:block bg-[radial-gradient(420px_circle_at_30%_20%,color-mix(in_oklab,var(--primary)_28%,transparent),transparent_70%),radial-gradient(360px_circle_at_80%_90%,color-mix(in_oklab,var(--accent)_18%,transparent),transparent_70%)]'
@@ -47,7 +50,7 @@ export default function AuthCard({ title, submit, className, children }: Props) 
                         </p>
                     </div>
                 </div>
-                <div className='p-7 sm:p-10'>
+                <div data-motion='auth-form' className='p-7 sm:p-10'>
                     <h2 className='mb-6 text-2xl font-bold text-foreground'>{title}</h2>
                     <Form form={{ handleSubmit: submit }} className={formClass}>
                         {children}

@@ -3,6 +3,8 @@ import { ChartLine, ChevronDown, HardDrive, LayoutGrid, LayoutList, Pin, Search,
 import { __ } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { mbToBytes } from '@/lib/formatters';
+import Collapse from '@/components/elements/Collapse';
+import SlidingIndicator from '@/components/elements/SlidingIndicator';
 import type { ServerListItem } from '@/views/dashboard';
 import { isBoolean, isStringArray, oneOf, readStored, writeStored, type StoredGuard } from '../storage';
 import ServerTrend, { stopRowNavigation } from './ServerTrend';
@@ -91,7 +93,7 @@ function TrendButton({ open, onToggle }: { open: boolean; onToggle: () => void }
 /** The trend line a row opens on demand, with the server's node. */
 function TrendPanel({ item }: { item: ServerListItem }) {
     return (
-        <div className='flex w-full flex-col gap-2 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:gap-4'>
+        <div className='mt-3 flex w-full flex-col gap-2 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:gap-4'>
             <span className='min-w-0 truncate text-xs text-muted-foreground'>
                 <HardDrive className='mr-1 inline size-3.5 align-[-2px]' />
                 {item.server.attributes.node}
@@ -111,7 +113,7 @@ function TrendPanel({ item }: { item: ServerListItem }) {
 export interface ServerRowTools {
     /** The pin and trend buttons, for the row's edge. */
     readonly actions: ReactNode;
-    /** The trend panel while the user has it open, for under the row; null when closed. */
+    /** The trend panel, for under the row; it expands while the user has it open. */
     readonly trend: ReactNode;
     /** Rows of the list, or cards of the grid. */
     readonly view: ServerListViewMode;
@@ -132,7 +134,7 @@ interface Group {
 const toolButton = (active: boolean) =>
     cn(
         'inline-flex h-7 items-center gap-1.5 rounded-sm px-2 text-sm transition-colors',
-        active ? 'bg-primary/20 text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+        active ? 'bg-primary/20 text-foreground' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
     );
 
 /**
@@ -193,7 +195,12 @@ export default function ServerListTools({ items, renderRow }: ServerListToolsPro
                 <TrendButton open={open.has(item.uuid)} onToggle={() => toggleTrend(item.uuid)} />
             </>
         ),
-        trend: open.has(item.uuid) ? <TrendPanel item={item} /> : null,
+        // The negative margin cancels the row's gap while closed; the panel brings its own when open.
+        trend: (
+            <Collapse open={open.has(item.uuid)} className='-mt-3'>
+                <TrendPanel item={item} />
+            </Collapse>
+        ),
         view,
     });
 
@@ -235,6 +242,7 @@ export default function ServerListTools({ items, renderRow }: ServerListToolsPro
                     </button>
                     <span aria-hidden className='mx-0.5 h-4 w-px bg-border' />
                     <div role='group' aria-label={__('View')} className='flex gap-0.5'>
+                        <SlidingIndicator selector="[aria-pressed='true']" className='bg-primary/20' />
                         <button
                             type='button'
                             aria-pressed={view === 'list'}
@@ -274,6 +282,7 @@ export default function ServerListTools({ items, renderRow }: ServerListToolsPro
                             </h3>
                         )}
                         <div
+                            data-motion='stagger'
                             className={cn('grid gap-3', view === 'card' && 'items-start sm:grid-cols-2 xl:grid-cols-3')}
                         >
                             {group.items.map((item) => (

@@ -42,7 +42,8 @@ export const ringGauge = {
     root: 'shrink-0 select-none',
     track: 'stroke-foreground/8',
     indicator: ({ color, level }) =>
-        `starting:[stroke-dashoffset:100] transition-[stroke-dashoffset,stroke] duration-600 ease-out motion-reduce:transition-none ${
+        // RingGauge springs the arc itself; a CSS transition on the offset would lag behind it.
+        `transition-[stroke] duration-600 ease-out motion-reduce:transition-none ${
             level === 'normal' ? ringStroke[color] : levelStroke[level]
         }`,
     value: ({ unavailable }) =>

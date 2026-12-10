@@ -6,7 +6,7 @@ export type SkeletonVariant = 'card' | 'row' | 'file';
 const heights = { card: 'h-[5.5rem]', row: 'h-16', file: 'h-11' } satisfies Record<SkeletonVariant, string>;
 
 export const SkeletonLine = ({ className }: { className?: string }) => (
-    <span className={cn('block animate-pulse rounded-sm bg-muted-foreground/15', className)} />
+    <span data-skeleton className={cn('block animate-pulse rounded-sm bg-muted-foreground/15', className)} />
 );
 
 export interface SkeletonListProps {

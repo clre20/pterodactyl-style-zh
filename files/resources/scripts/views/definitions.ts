@@ -64,6 +64,7 @@ defineView('dashboard.serverCard', {
     context: 'app',
     placeholder: createElement('div', {
         className: 'h-12 animate-pulse rounded-sm bg-muted',
+        'data-skeleton': '',
         'aria-label': __('Loading server card'),
     }),
     ...dashboard,
@@ -140,6 +141,7 @@ defineView('server.files.details', {
     context: 'server',
     placeholder: createElement('div', {
         className: 'h-5 w-full animate-pulse rounded-sm bg-muted',
+        'data-skeleton': '',
         'aria-label': __('Loading file details'),
     }),
     ...files,

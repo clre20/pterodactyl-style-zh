@@ -115,18 +115,32 @@ export function setHighlightEnabled(enabled: boolean) {
     notify();
 }
 
-const ERROR = /\b(?:ERROR|SEVERE|FATAL|CRITICAL|Exception|Traceback|panic)\b|\[(?:E|ERR)\]/;
-const WARNING = /\b(?:WARN|WARNING|Warning)\b|\[W\]/;
+// Only clear, case-sensitive log levels and markers count; progress text such as "[Working]" never does.
+const ERROR = /\b(?:ERROR|ERR|SEVERE|FATAL|CRITICAL)\b|\b\w*Exception\b|^Traceback \(|^panic: |^E: /;
+const WARNING = /\b(?:WARN|WARNING)\b|^W: /;
 
-/** Colours a plain error or warning line red or yellow; lines the server already coloured keep their colours. */
+// Soft foreground colours only: no background or inverse, so nothing paints past the text.
+const ERROR_COLOR = '\u001b[38;2;248;132;132m';
+const WARNING_COLOR = '\u001b[38;2;236;190;110m';
+const DEFAULT_COLOR = '\u001b[39m';
+
+const colourSegment = (segment: string): string => {
+    if (ERROR.test(segment)) {
+        return `${ERROR_COLOR}${segment}${DEFAULT_COLOR}`;
+    }
+
+    return WARNING.test(segment) ? `${WARNING_COLOR}${segment}${DEFAULT_COLOR}` : segment;
+};
+
+/**
+ * Colours the text of plain error and warning lines; lines the server already coloured keep their colours.
+ * Each carriage-return segment is checked on its own and every character is kept, so progress output that
+ * rewrites its line draws exactly as it does uncoloured.
+ */
 export function highlightLine(line: string): string {
-    if (!highlight || line.includes('\u001b[')) {
+    if (!highlight || line.includes('\u001b')) {
         return line;
     }
 
-    if (ERROR.test(line)) {
-        return `\u001b[91m${line}`;
-    }
-
-    return WARNING.test(line) ? `\u001b[93m${line}` : line;
+    return line.includes('\r') ? line.split('\r').map(colourSegment).join('\r') : colourSegment(line);
 }

@@ -38,6 +38,9 @@
     --color-border: var(--border);
     --color-input: var(--input);
     --color-input-border: var(--input-border);
+    --color-control-border: var(--control-border);
+    --color-control-off: var(--control-off);
+    --color-control-thumb: var(--control-thumb);
     --color-ring: var(--ring);
     --color-success: var(--success);
     --color-success-foreground: var(--success-foreground);

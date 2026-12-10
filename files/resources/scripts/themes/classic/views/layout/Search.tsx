@@ -79,21 +79,20 @@ function Results({ model }: { model: AppSearchModel }) {
 export default function Search({ model, className }: ViewProps<'app.search'>) {
     return (
         <>
-            {model.open && (
-                <Dialog title={__('Search servers')} open onClose={model.close}>
-                    <form noValidate onSubmit={(event) => event.preventDefault()}>
-                        <InputSpinner visible={model.loading}>
-                            <TextField
-                                field={model.field}
-                                label={__('Search term')}
-                                description={__('Enter a server name, uuid, or allocation to begin searching.')}
-                                autoFocus
-                            />
-                        </InputSpinner>
-                    </form>
-                    <Results model={model} />
-                </Dialog>
-            )}
+            {/* Kept mounted so the dialog can play its exit; Base UI renders the contents only while open. */}
+            <Dialog title={__('Search servers')} open={model.open} onClose={model.close}>
+                <form noValidate onSubmit={(event) => event.preventDefault()}>
+                    <InputSpinner visible={model.loading}>
+                        <TextField
+                            field={model.field}
+                            label={__('Search term')}
+                            description={__('Enter a server name, uuid, or allocation to begin searching.')}
+                            autoFocus
+                        />
+                    </InputSpinner>
+                </form>
+                <Results model={model} />
+            </Dialog>
             <Tooltip placement='bottom' content={__('Search')}>
                 <button
                     type='button'

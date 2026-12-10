@@ -1,7 +1,8 @@
-import { lazy, Suspense, useMemo, useRef } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useElementWidth } from '@/components/server/console/chart';
 import type { UsagePoint } from '@/api/admin/usage/queries';
 import { isFiniteNumber } from '@/lib/objects';
+import { COUNT_UP_MS, motionAllowed } from '@/lib/motion';
 
 const GRID_COLOR = 'var(--border)';
 const TICK_COLOR = 'var(--muted-foreground)';
@@ -64,6 +65,21 @@ const LazyLineChart = lazy(async () => {
 
     return {
         default: function UsageLineChartContent({ rows, series, width, height, format, tickFormat }: ContentProps) {
+            // The lines draw in from the left when the chart first shows; a new range then just redraws.
+            const [drawIn, setDrawIn] = useState(motionAllowed);
+
+            useEffect(() => {
+                if (!drawIn) {
+                    return;
+                }
+
+                const done = setTimeout(() => setDrawIn(false), COUNT_UP_MS + 100);
+
+                return () => clearTimeout(done);
+                // Only the first show draws in.
+                // eslint-disable-next-line react-hooks/exhaustive-deps
+            }, []);
+
             return (
                 <LineChart width={width} height={height} data={rows} margin={MARGIN}>
                     <CartesianGrid stroke={GRID_COLOR} strokeDasharray='0' vertical={false} />
@@ -111,7 +127,10 @@ const LazyLineChart = lazy(async () => {
                             dot={needsDots(rows, dataKey) ? { r: 3, fill: color, strokeWidth: 0 } : false}
                             activeDot={{ r: 3 }}
                             connectNulls={false}
-                            isAnimationActive={false}
+                            isAnimationActive={drawIn}
+                            animationBegin={0}
+                            animationDuration={COUNT_UP_MS}
+                            animationEasing='ease-out'
                         />
                     ))}
                 </LineChart>

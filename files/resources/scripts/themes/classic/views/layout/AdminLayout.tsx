@@ -19,7 +19,7 @@ import {
     Users,
     type LucideIcon,
 } from 'lucide-react';
-import { cn, Icon, NavigationLabel, usePanelLocation, __ } from '@/sdk';
+import { cn, Icon, NavigationLabel, SlidingIndicator, usePanelLocation, __ } from '@/sdk';
 import {
     Main,
     Navigation,
@@ -160,12 +160,14 @@ function AdminSidebar({ nav }: { nav: NavigationModel }) {
                 id='admin-sidebar-nav'
                 aria-label={__('Administration')}
                 data-glass='sidebar'
+                data-motion={open ? 'reveal' : undefined}
                 className={cn(
                     'mt-2 flex-col gap-0.5 rounded-2xl border border-border bg-sidebar p-2',
                     'lg:sticky lg:top-4 lg:my-4 lg:flex lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:p-3',
                     open ? 'flex' : 'hidden'
                 )}
             >
+                <SlidingIndicator memoryKey='admin-sidebar' />
                 <div className={extensionItemsClass}>
                     <Slot name='panel.navigation.before' />
                 </div>

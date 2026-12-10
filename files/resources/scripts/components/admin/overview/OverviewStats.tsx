@@ -59,7 +59,11 @@ const stats = ({ counts }: AdminOverview): Stat[] => [
 /** Counts of the panel's main resources, each linking to its list. */
 export default function OverviewStats({ overview }: { overview: AdminOverview }) {
     return (
-        <div data-ui='admin-overview-stats' className='mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5'>
+        <div
+            data-ui='admin-overview-stats'
+            data-motion='stagger'
+            className='mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5'
+        >
             {stats(overview).map((stat) => (
                 <Link
                     key={stat.to}

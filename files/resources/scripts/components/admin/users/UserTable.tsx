@@ -177,7 +177,7 @@ export const userColumns = [
             return (
                 <span
                     className={cn(
-                        'inline-flex items-center gap-1.5 text-xs',
+                        'inline-flex items-center gap-1.5 text-xs whitespace-nowrap',
                         enabled ? 'text-success' : 'text-destructive'
                     )}
                 >
@@ -187,7 +187,7 @@ export const userColumns = [
             );
         },
         enableSorting: false,
-        meta: { headerClassName: 'hidden w-24 @2xl:table-cell', cellClassName: 'hidden w-24 @2xl:table-cell' },
+        meta: { headerClassName: 'hidden w-28 @2xl:table-cell', cellClassName: 'hidden w-28 @2xl:table-cell' },
     },
     {
         id: 'servers_count',

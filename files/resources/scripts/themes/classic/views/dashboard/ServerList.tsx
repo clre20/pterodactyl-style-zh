@@ -16,6 +16,7 @@ import {
     StatTile,
     Switch,
     type ServerRowTools,
+    useChangeFlash,
 } from '@/sdk';
 import { Slot, View, type ServerListItem, type ServerListModel, type UiTone, type ViewProps } from '@/sdk/theme';
 import { __ } from '@/sdk';
@@ -35,6 +36,9 @@ function status({ state }: ServerListItem): UiTone {
  */
 function ServerRow({ item, tools }: { item: ServerListItem; tools: ServerRowTools }) {
     const { server } = item;
+    const tone = status(item);
+    // A row that just came up or went down flashes once (assets/motion-state.css).
+    const flash = useChangeFlash(tone);
 
     return (
         <ListRow
@@ -42,7 +46,8 @@ function ServerRow({ item, tools }: { item: ServerListItem; tools: ServerRowTool
             aria-label={item.name}
             // The state as an attribute only (assets/glass.css sweeps a starting row's edge): the pill
             // beside the name already shows it, so the row draws no status dot of its own.
-            data-status={status(item)}
+            data-status={tone}
+            data-changed-from={flash.from}
             className={cn('flex-col items-stretch gap-3 px-4 py-3.5', tools.view === 'card' && 'h-full')}
         >
             <Slot name='dashboard.serverRow.before' data={server} />
@@ -65,7 +70,7 @@ function ServerRow({ item, tools }: { item: ServerListItem; tools: ServerRowTool
 /** Running, stopped and all servers, above the list. */
 function Totals({ totals }: { totals: ServerListModel['totals'] }) {
     return (
-        <div className='mb-6 grid grid-cols-3 gap-2 sm:gap-4'>
+        <div data-motion='stagger' className='mb-6 grid grid-cols-3 gap-2 sm:gap-4'>
             <StatTile
                 label={__('Running')}
                 value={totals.runningOnPage}

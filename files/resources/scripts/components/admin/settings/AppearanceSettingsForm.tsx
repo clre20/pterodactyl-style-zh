@@ -8,6 +8,7 @@ import {
 } from '@/api/admin/appearance';
 import { httpErrorToHuman } from '@/api/http';
 import AppearanceBackgroundsCard from '@/components/admin/settings/AppearanceBackgroundsCard';
+import AppearanceBouncePreview from '@/components/admin/settings/AppearanceBouncePreview';
 import { Form, useAppForm } from '@/components/form';
 import Label from '@/components/elements/Label';
 import { ServerError } from '@/components/elements/ScreenBlock';
@@ -17,6 +18,7 @@ import { Alert } from '@/components/elements/alert';
 import { __ } from '@/i18n';
 import type { AnnouncementLevel, BackgroundMode } from '@/lib/appearance';
 import { cn } from '@/lib/cn';
+import { DEFAULT_BOUNCE, MAX_BOUNCE, MIN_BOUNCE } from '@/lib/spring';
 
 /** Names of the presets the panel ships; a preset added on the server later shows its key. */
 const presetLabels = new Map<string, string>([
@@ -112,6 +114,7 @@ function AppearanceForm({ settings }: { settings: AdminAppearanceSettings }) {
             announcement_text: settings.announcement_text,
             background_mode: settings.background_mode as string,
             background_interval: settings.background_interval as number | null,
+            bounce: settings.bounce,
         },
         onSubmit: async ({ value }) => {
             const input: AdminAppearanceInput = {
@@ -277,6 +280,55 @@ function AppearanceForm({ settings }: { settings: AdminAppearanceSettings }) {
                         )}
                     </form.AppField>
                 </div>
+            </TitledGreyBox>
+
+            <TitledGreyBox title={__('Animation Bounce')} className='mt-6'>
+                <p className='m-0 mb-4 text-sm text-muted-foreground'>
+                    {__(
+                        'How springy every animation in the panel is, for everyone and on the login page too. At 0 things settle without overshooting; turned all the way up they wobble wildly. Move the slider to try it, then save to apply it everywhere.'
+                    )}
+                </p>
+                <form.Field name='bounce'>
+                    {(field) => (
+                        <>
+                            <div className='flex items-center gap-3'>
+                                <span className='shrink-0 text-xs text-muted-foreground'>{__('No bounce')}</span>
+                                <input
+                                    type='range'
+                                    min={MIN_BOUNCE}
+                                    max={MAX_BOUNCE}
+                                    step={1}
+                                    value={field.state.value}
+                                    aria-label={__('Animation bounce')}
+                                    onChange={(event) => field.handleChange(Number(event.target.value))}
+                                    onBlur={field.handleBlur}
+                                    data-bounce-slider=''
+                                    className='h-2 min-w-0 flex-1 cursor-pointer accent-primary'
+                                />
+                                <span className='shrink-0 text-xs text-muted-foreground'>{__('Super bouncy')}</span>
+                                <output className='w-8 shrink-0 text-right font-mono text-sm text-foreground tabular-nums'>
+                                    {field.state.value}
+                                </output>
+                            </div>
+                            <div className='mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground'>
+                                <span>{__('Default: {{value}}', { value: DEFAULT_BOUNCE })}</span>
+                                {field.state.value !== DEFAULT_BOUNCE && (
+                                    <button
+                                        type='button'
+                                        onClick={() => field.handleChange(DEFAULT_BOUNCE)}
+                                        className='underline-offset-2 transition-colors hover:text-foreground hover:underline'
+                                    >
+                                        {__('Reset to default')}
+                                    </button>
+                                )}
+                            </div>
+                            <AppearanceBouncePreview bounce={field.state.value} />
+                        </>
+                    )}
+                </form.Field>
+                <p className='m-0 mt-3 text-xs text-muted-foreground'>
+                    {__('Visitors whose system asks for reduced motion see no animation at any setting.')}
+                </p>
             </TitledGreyBox>
 
             <div className='mt-4 flex justify-end'>

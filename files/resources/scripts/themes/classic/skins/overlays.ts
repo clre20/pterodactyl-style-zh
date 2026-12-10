@@ -2,16 +2,21 @@ import type { CompleteSkin } from '@/sdk/theme';
 
 export const dialog = {
     backdrop: [
-        'fixed inset-0 bg-background/60 backdrop-blur-sm z-40 transition-opacity duration-150 ease-out',
-        'data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:ease-in',
+        // Timing from assets/motion.css: the overlay fades in, then out a little quicker.
+        'fixed inset-0 bg-background/60 backdrop-blur-sm z-40 transition-opacity duration-(--motion-base) ease-(--ease-out)',
+        'data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-(--motion-fast)',
     ].join(' '),
     viewport: 'fixed inset-0 overflow-y-auto z-50',
     container: 'flex min-h-full items-center justify-center p-4 text-center',
     root: [
         'relative flex flex-col overflow-hidden bg-popover rounded-2xl max-w-xl w-full mx-auto shadow-lg text-left',
-        'max-h-[calc(100dvh-2rem)] ring-1 ring-border transition duration-150 ease-out',
-        'data-starting-style:opacity-0 data-starting-style:scale-75',
-        'data-ending-style:opacity-0 data-ending-style:scale-75 data-ending-style:ease-in',
+        // Springs up from slightly small with a touch of overshoot, and settles straight back out on close.
+        // Only the scale springs; the fade settles without overshoot so the panel never flickers.
+        'max-h-[calc(100dvh-2rem)] ring-1 ring-border',
+        '[transition:opacity_var(--motion-base)_var(--ease-out),scale_var(--motion-spring-duration)_var(--ease-spring)]',
+        'data-starting-style:opacity-0 data-starting-style:scale-[0.94]',
+        'data-ending-style:opacity-0 data-ending-style:scale-[0.94]',
+        'data-ending-style:[transition:opacity_var(--motion-fast)_var(--ease-out),scale_var(--motion-fast)_var(--ease-out)]',
     ].join(' '),
     body: 'flex min-h-0 flex-1 overflow-y-auto p-6 pb-0',
     content: 'flex-1 min-w-0',

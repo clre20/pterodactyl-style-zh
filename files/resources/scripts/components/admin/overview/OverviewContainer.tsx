@@ -62,7 +62,11 @@ const externalLinks = (version: AdminVersion) => [
 
 function ExternalLinks({ version }: { version: AdminVersion }) {
     return (
-        <div data-ui='admin-overview-links' className='mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4'>
+        <div
+            data-ui='admin-overview-links'
+            data-motion='stagger'
+            className='mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4'
+        >
             {externalLinks(version).map((link) => (
                 <a
                     key={link.href}
@@ -111,7 +115,7 @@ export default function OverviewContainer() {
                 </>
             )}
             {version && <ExternalLinks version={version} />}
-            <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
+            <div data-motion='stagger' className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
                 {sections.map((s) => (
                     <Link
                         key={s.to}

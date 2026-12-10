@@ -34,7 +34,7 @@ class AppearanceController extends AdminApiController
         return $this->respond();
     }
 
-    #[Endpoint('Update appearance settings', 'Updates the theme colours, login subtitle, footer text, announcement and background rotation.')]
+    #[Endpoint('Update appearance settings', 'Updates the theme colours, login subtitle, footer text, announcement, background rotation and animation bounce.')]
     public function update(UpdateAppearanceSettingsRequest $request): JsonResponse
     {
         $this->appearance->update($request->normalize());

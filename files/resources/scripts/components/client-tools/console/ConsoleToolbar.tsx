@@ -92,8 +92,9 @@ function Popover({
             {trigger}
             {open && (
                 <div
+                    data-ui='console-popover'
                     className={cn(
-                        'absolute right-0 z-30 mt-1 rounded-md border border-border bg-popover p-2 text-popover-foreground shadow-xl',
+                        'absolute right-0 z-50 mt-1 rounded-md border border-border bg-popover p-2 text-popover-foreground shadow-xl backdrop-blur-xl',
                         className
                     )}
                 >

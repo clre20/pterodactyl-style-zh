@@ -404,10 +404,12 @@ const AttachedNodesCard = ({
 
 const DeleteMountDialog = ({
     mount,
+    open,
     onClose,
     onDeleted,
 }: {
     mount: AdminMountWithRelations;
+    open: boolean;
     onClose: () => void;
     onDeleted: () => Promise<void>;
 }) => {
@@ -433,7 +435,7 @@ const DeleteMountDialog = ({
 
     return (
         <Dialog
-            open
+            open={open}
             title={__('Confirm mount deletion')}
             preventExternalClose={deleteSubmitting}
             hideCloseIcon={deleteSubmitting}
@@ -537,15 +539,14 @@ const MountDetailContent = ({ mount }: { mount: AdminMountWithRelations }) => {
                         <MountDetailsCard form={editForm} mount={mount} error={updateMount.error} onDelete={onClick} />
                     )}
                 >
-                    {({ open, onClose }) =>
-                        open && (
-                            <DeleteMountDialog
-                                mount={mount}
-                                onClose={onClose}
-                                onDeleted={() => navigate({ to: '/panel/mounts' })}
-                            />
-                        )
-                    }
+                    {({ open, onClose }) => (
+                        <DeleteMountDialog
+                            mount={mount}
+                            open={open}
+                            onClose={onClose}
+                            onDeleted={() => navigate({ to: '/panel/mounts' })}
+                        />
+                    )}
                 </Dialog.Trigger>
                 <div className='flex flex-col gap-4'>
                     <Dialog.Trigger
@@ -557,17 +558,15 @@ const MountDetailContent = ({ mount }: { mount: AdminMountWithRelations }) => {
                             />
                         )}
                     >
-                        {({ open, onClose }) =>
-                            open && (
-                                <AttachEggsModal
-                                    key={`${attributes.id}:attach-eggs`}
-                                    mount={mount}
-                                    open={open}
-                                    onClose={onClose}
-                                    onAttached={onClose}
-                                />
-                            )
-                        }
+                        {({ open, onClose }) => (
+                            <AttachEggsModal
+                                key={`${attributes.id}:attach-eggs`}
+                                mount={mount}
+                                open={open}
+                                onClose={onClose}
+                                onAttached={onClose}
+                            />
+                        )}
                     </Dialog.Trigger>
                     <Dialog.Trigger
                         trigger={({ onClick }) => (
@@ -578,17 +577,15 @@ const MountDetailContent = ({ mount }: { mount: AdminMountWithRelations }) => {
                             />
                         )}
                     >
-                        {({ open, onClose }) =>
-                            open && (
-                                <AttachNodesModal
-                                    key={`${attributes.id}:attach-nodes`}
-                                    mount={mount}
-                                    open={open}
-                                    onClose={onClose}
-                                    onAttached={onClose}
-                                />
-                            )
-                        }
+                        {({ open, onClose }) => (
+                            <AttachNodesModal
+                                key={`${attributes.id}:attach-nodes`}
+                                mount={mount}
+                                open={open}
+                                onClose={onClose}
+                                onAttached={onClose}
+                            />
+                        )}
                     </Dialog.Trigger>
                 </div>
             </div>

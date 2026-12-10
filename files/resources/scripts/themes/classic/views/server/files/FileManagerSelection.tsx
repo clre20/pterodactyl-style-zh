@@ -16,17 +16,15 @@ function MassActions({ model, className }: { model: FileManagerModel; className?
                         <div className='flex items-center space-x-4 pointer-events-auto rounded-sm p-4 bg-background/50'>
                             <Slot name='server.files.selectionActions' data={model.slot} />
                             <Dialog.Trigger trigger={({ onClick }) => <Button onClick={onClick}>{__('Move')}</Button>}>
-                                {({ open, onClose }) =>
-                                    open && (
-                                        <RenameDialog
-                                            model={model}
-                                            files={[...selection]}
-                                            open={open}
-                                            move
-                                            onClose={onClose}
-                                        />
-                                    )
-                                }
+                                {({ open, onClose }) => (
+                                    <RenameDialog
+                                        model={model}
+                                        files={[...selection]}
+                                        open={open}
+                                        move
+                                        onClose={onClose}
+                                    />
+                                )}
                             </Dialog.Trigger>
                             <Button onClick={() => run(actions.archive(selection))}>{__('Archive')}</Button>
                             <Dialog.ConfirmTrigger

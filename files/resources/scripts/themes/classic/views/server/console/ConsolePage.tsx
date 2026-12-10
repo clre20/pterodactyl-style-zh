@@ -1,4 +1,4 @@
-import { __, Alert, ServerContentBlock, ServerEggIcon, StatusPill, type StatusPillPreset } from '@/sdk';
+import { __, Alert, ServerContentBlock, ServerEggIcon, StatusPill, useChangeFlash, type StatusPillPreset } from '@/sdk';
 import { Slot, View, type ServerConsoleModel, type ViewProps } from '@/sdk/theme';
 
 const notices = {
@@ -14,6 +14,8 @@ function pillStatus({ notice, state }: ServerConsoleModel): StatusPillPreset | n
 
 export default function ConsolePage({ model, active, className }: ViewProps<'page.server.console'>) {
     const status = pillStatus(model);
+    // Coming up or going down flashes the header once (assets/motion-state.css).
+    const flash = useChangeFlash(model.state);
 
     return (
         <ServerContentBlock title={active ? __('Console') : undefined} className={className}>
@@ -23,7 +25,12 @@ export default function ConsolePage({ model, active, className }: ViewProps<'pag
                 </Alert>
             )}
             <Slot name='server.console.before' data={model.server} />
-            <div className='mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
+            <div
+                data-ui='console-header'
+                data-state={model.state ?? undefined}
+                data-changed-from={flash.from ?? undefined}
+                className='relative isolate mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6'
+            >
                 <div className='min-w-0'>
                     <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1'>
                         <ServerEggIcon server={model.server.attributes} tile className='h-9 w-9 shrink-0 text-lg' />

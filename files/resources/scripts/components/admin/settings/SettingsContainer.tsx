@@ -9,6 +9,7 @@ import LogoSettingsCard from '@/components/admin/settings/LogoSettingsCard';
 import MailSettingsForm from '@/components/admin/settings/MailSettingsForm';
 import QuotaSettingsForm from '@/components/admin/settings/QuotaSettingsForm';
 import SettingsTabButton from '@/components/admin/settings/SettingsTabButton';
+import SlidingIndicator from '@/components/elements/SlidingIndicator';
 import { httpErrorToHuman } from '@/api/http';
 import { ServerError } from '@/components/elements/ScreenBlock';
 import { Alert } from '@/components/elements/alert';
@@ -88,6 +89,10 @@ export default function SettingsContainer() {
                 </Alert>
             )}
             <div className='mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-border bg-card p-1.5 shadow-lg'>
+                <SlidingIndicator
+                    memoryKey='admin-settings-tabs'
+                    className='bg-linear-135 from-primary/55 to-accent/35'
+                />
                 {tabs.map((item) => (
                     <SettingsTabButton
                         key={item.key}

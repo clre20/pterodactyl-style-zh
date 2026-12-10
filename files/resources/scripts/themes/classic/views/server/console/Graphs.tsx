@@ -17,7 +17,7 @@ export default function Graphs({ model, className }: ViewProps<'server.graphs'>)
     const { live, windowMs } = model;
 
     return (
-        <div className={cn('grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-4', className)}>
+        <div data-motion='stagger' className={cn('grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-4', className)}>
             <ChartCard title={__('CPU Load')}>
                 <Watermark icon={Cpu} tone='primary' faint />
                 <AreaChart

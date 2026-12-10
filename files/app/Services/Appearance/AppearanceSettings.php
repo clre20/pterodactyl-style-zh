@@ -35,6 +35,7 @@ use Throwable;
  *     backgrounds: array{page: list<string>, login: list<string>},
  *     background_mode: string,
  *     background_interval: int,
+ *     bounce: int,
  * }
  */
 class AppearanceSettings
@@ -77,6 +78,13 @@ class AppearanceSettings
 
     public const int MAX_INTERVAL = 3600;
 
+    /** Animation bounce: 0 settles with no overshoot, 100 wobbles wildly (resources/scripts/lib/spring.ts). */
+    public const int MIN_BOUNCE = 0;
+
+    public const int MAX_BOUNCE = 100;
+
+    public const int DEFAULT_BOUNCE = 40;
+
     public const int MAX_SUBTITLE = 60;
 
     public const int MAX_FOOTER = 120;
@@ -112,6 +120,7 @@ class AppearanceSettings
             'backgrounds' => ['page' => [], 'login' => []],
             'background_mode' => 'random',
             'background_interval' => 30,
+            'bounce' => self::DEFAULT_BOUNCE,
         ];
     }
 
@@ -141,7 +150,7 @@ class AppearanceSettings
     /**
      * Saves the editable options; backgrounds are only changed through the upload/remove methods.
      *
-     * @param  array{preset: string, primary: string, secondary: string, login_subtitle: ?string, footer_text: ?string, announcement_enabled: bool, announcement_level: string, announcement_text: ?string, background_mode: string, background_interval: int}  $input
+     * @param  array{preset: string, primary: string, secondary: string, login_subtitle: ?string, footer_text: ?string, announcement_enabled: bool, announcement_level: string, announcement_text: ?string, background_mode: string, background_interval: int, bounce: int}  $input
      * @return AppearanceData
      */
     public function update(array $input): array
@@ -161,6 +170,7 @@ class AppearanceSettings
             ];
             $current['background_mode'] = $input['background_mode'];
             $current['background_interval'] = $input['background_interval'];
+            $current['bounce'] = $input['bounce'];
 
             return $this->save($current);
         });
@@ -254,6 +264,7 @@ class AppearanceSettings
             'announcement_text' => $all['announcement']['text'],
             'background_mode' => $all['background_mode'],
             'background_interval' => $all['background_interval'],
+            'bounce' => $all['bounce'],
             'backgrounds' => [
                 'page' => $this->files($all['backgrounds']['page']),
                 'login' => $this->files($all['backgrounds']['login']),
@@ -272,7 +283,7 @@ class AppearanceSettings
      * The public values the SPA applies on boot (window.SiteConfiguration.appearance).
      * The announcement and page backgrounds are only for signed-in users.
      *
-     * @return array{colors: array{primary: string, secondary: string}|null, loginSubtitle: string|null, footerText: string|null, announcement: array{id: string, level: string, text: string}|null, backgrounds: array{page: list<string>, login: list<string>, mode: string, interval: int}}
+     * @return array{colors: array{primary: string, secondary: string}|null, loginSubtitle: string|null, footerText: string|null, announcement: array{id: string, level: string, text: string}|null, backgrounds: array{page: list<string>, login: list<string>, mode: string, interval: int}, bounce: int}
      */
     public function forClient(bool $authenticated): array
     {
@@ -289,6 +300,8 @@ class AppearanceSettings
                 'mode' => $all['background_mode'],
                 'interval' => $all['background_interval'],
             ],
+            // Not secret: guests get it too, so the login page moves like the rest of the panel.
+            'bounce' => $all['bounce'],
         ];
     }
 
@@ -394,6 +407,11 @@ class AppearanceSettings
         $interval = $stored['background_interval'] ?? null;
         if (is_int($interval)) {
             $values['background_interval'] = max(self::MIN_INTERVAL, min(self::MAX_INTERVAL, $interval));
+        }
+
+        $bounce = $stored['bounce'] ?? null;
+        if (is_int($bounce)) {
+            $values['bounce'] = max(self::MIN_BOUNCE, min(self::MAX_BOUNCE, $bounce));
         }
 
         return $values;

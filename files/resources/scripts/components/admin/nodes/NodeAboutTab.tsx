@@ -7,7 +7,7 @@ import { useAdminNodeSystemInformation, useAdminNodeUtilization, useDeleteAdminN
 import { useNodeDetail } from '@/components/admin/nodes/useNodeDetail';
 import TitledGreyBox from '@/components/elements/TitledGreyBox';
 import Code from '@/components/elements/Code';
-import { RingGauge, Watermark, WatermarkCard, type RingGaugeColor } from '@/sdk';
+import { CountUp, RingGauge, Watermark, WatermarkCard, type RingGaugeColor } from '@/sdk';
 import Spinner from '@/components/elements/Spinner';
 import Button from '@/components/elements/Button';
 import { Dialog } from '@/components/elements/dialog';
@@ -56,7 +56,9 @@ const AllocationGauge = ({ title, metric, color, icon }: AllocationGaugeProps) =
             <p className='text-xs text-muted-foreground'>{title}</p>
             {metric ? (
                 <>
-                    <p className='mt-0.5 text-xl font-semibold text-foreground tabular-nums'>{metric.value} MiB</p>
+                    <p className='mt-0.5 text-xl font-semibold text-foreground tabular-nums'>
+                        <CountUp value={`${metric.value} MiB`} />
+                    </p>
                     <p className='text-xs text-muted-foreground tabular-nums'>
                         {__('of {{total}}', { total: `${metric.max} MiB` })}
                     </p>
@@ -190,7 +192,7 @@ export default function NodeAboutTab() {
                             <Watermark icon={Server} tone='primary' faint />
                             <p className='relative text-sm text-muted-foreground'>{__('Total Servers')}</p>
                             <p className='relative mt-1 text-3xl font-semibold text-foreground tabular-nums'>
-                                {attributes.servers_count}
+                                <CountUp value={attributes.servers_count} />
                             </p>
                             <p className='relative mt-1 text-xs text-muted-foreground'>
                                 {__('See the Servers tab for the full server list.')}

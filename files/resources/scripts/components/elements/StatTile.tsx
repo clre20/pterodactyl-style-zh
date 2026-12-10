@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { LucideIcon } from 'lucide-react';
+import CountUp from '@/components/elements/CountUp';
 import Watermark, { type WatermarkTone } from '@/components/elements/Watermark';
 import { replaceable, useSkin } from '@/themes/skins';
 
@@ -32,7 +33,9 @@ function CoreStatTile({ label, value, hint, icon, tone = 'neutral', className, .
         <div {...ui('root', className)} {...props}>
             {icon && <Watermark icon={icon} tone={tone} />}
             <p {...ui('label')}>{label}</p>
-            <p {...ui('value')}>{value}</p>
+            <p {...ui('value')}>
+                <CountUp value={value} />
+            </p>
             {hint !== undefined && <p {...ui('hint')}>{hint}</p>}
         </div>
     );

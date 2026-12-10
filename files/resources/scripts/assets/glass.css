@@ -32,7 +32,9 @@
     --glass-radius-none: 0;
     --glass-radius-round: 9999px;
     --glass-surface: var(--card);
-    --glass-surface-strong: oklch(0.205 0.03 268 / 0.88);
+    /* Overlays (dialogs, menus, select lists, tooltips, toasts): nearly opaque so text behind them never
+       shows through; the blur only softens the edges. */
+    --glass-surface-strong: oklch(0.205 0.03 268 / 0.96);
     --glass-hover: oklch(1 0 0 / 0.06);
     --glass-border: var(--border);
     --glass-highlight: oklch(1 0 0 / 0.06);
@@ -64,6 +66,9 @@
     --sunken: oklch(0 0 0 / 0.28);
     --selection: color-mix(in oklab, var(--primary) 45%, transparent);
     --selection-foreground: var(--foreground);
+    /* The stock bright yellow terminal selection glares on the dark glass; follow the accent instead. */
+    --terminal-selection: color-mix(in oklab, var(--primary) 42%, transparent);
+    --terminal-selection-foreground: var(--foreground);
     --scrollbar-thumb: oklch(1 0 0 / 0.3);
     --scrollbar-thumb-fill: oklch(1 0 0 / 0.14);
 }
@@ -150,6 +155,7 @@ html.dark {
 /* Overlays float over content, so they get a nearly solid fill as well as the blur. */
 .dark [data-ui='dialog'][data-part='root'],
 .dark [data-ui='dropdown-menu'][data-part='root'],
+.dark [data-ui='console-popover'],
 .dark [data-ui='select'][data-part='popup'],
 .dark [data-ui='tooltip'][data-part='root'],
 .dark [data-ui='tooltip'][data-part='arrow'],
@@ -161,6 +167,7 @@ html.dark {
 
 .dark [data-ui='dialog'][data-part='root'],
 .dark [data-ui='dropdown-menu'][data-part='root'],
+.dark [data-ui='console-popover'],
 .dark [data-ui='select'][data-part='popup'],
 .dark [data-sonner-toast] {
     box-shadow: var(--glass-shadow-strong);
@@ -186,18 +193,19 @@ html.dark {
 }
 
 /* A titled card whose own action is destructive (delete node, delete server, …) gets a red edge. Buttons in
-   tables and rows are per-item actions and do not count. */
+   tables and rows are per-item actions and do not count, and neither does a card whose main action is a
+   primary one (a variable card with its own delete, the logo card with upload and remove). */
 .dark
     [data-ui='card'][data-part='root']:has(
         > [data-part='body'] [data-ui='button'][data-color='red']:not([data-ui='table'] *, [data-ui='list-row'] *)
-    ) {
+    ):not(:has([data-ui='button'][data-color='primary']:not([data-secondary]))) {
     border-color: var(--danger-edge);
 }
 
 .dark
     [data-ui='card'][data-part='root']:has(
         > [data-part='body'] [data-ui='button'][data-color='red']:not([data-ui='table'] *, [data-ui='list-row'] *)
-    )
+    ):not(:has([data-ui='button'][data-color='primary']:not([data-secondary])))
     > [data-part='header'] {
     border-bottom-color: var(--danger-edge-soft);
 }
@@ -430,17 +438,30 @@ html.dark {
    line slightly short and the line-number gutter drifted away from (wrapped) lines in the egg editors. */
 [data-page-content] {
     /* backwards, not both: a finished transform animation would keep trapping position: fixed children. */
-    animation: glass-page-enter 0.4s var(--ease-out) backwards;
+    animation:
+        glass-page-enter var(--motion-spring-duration) var(--ease-spring) backwards,
+        glass-page-focus var(--motion-base) var(--ease-out) backwards;
 }
 
+/* Rises from further down and springs a hair past its place; the blur clears faster than the rise, so
+   the text is sharp while it settles. Blur never changes a box's measured size, unlike scale. */
 @keyframes glass-page-enter {
     from {
         opacity: 0;
-        transform: translateY(10px);
+        transform: translateY(calc(var(--motion-rise) * 1.5));
     }
     to {
         opacity: 1;
         transform: none;
+    }
+}
+
+@keyframes glass-page-focus {
+    from {
+        filter: blur(6px);
+    }
+    to {
+        filter: none;
     }
 }
 

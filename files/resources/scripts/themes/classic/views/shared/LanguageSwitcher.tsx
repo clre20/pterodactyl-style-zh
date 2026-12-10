@@ -1,6 +1,16 @@
 import { useState } from 'react';
 import { Globe } from 'lucide-react';
-import { Button, cn, ContentBox, DropdownMenu, Icon, reloadInLanguage, Select, SpinnerOverlay } from '@/sdk';
+import {
+    Button,
+    cn,
+    ContentBox,
+    DropdownMenu,
+    Icon,
+    reloadInLanguage,
+    Select,
+    SlidingIndicator,
+    SpinnerOverlay,
+} from '@/sdk';
 import { __, currentLanguage, LANGUAGES } from '@/sdk';
 import type { AccountLanguageModel } from '@/sdk/theme';
 
@@ -53,6 +63,7 @@ export function AuthLanguageLinks({ className }: { className?: string }) {
             role='group'
             aria-label={__('Language')}
         >
+            <SlidingIndicator className='bg-primary/25' />
             {LANGUAGES.map(({ code, label }) => (
                 <button
                     key={code}

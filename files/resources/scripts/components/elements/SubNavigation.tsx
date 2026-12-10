@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn';
 import { __ } from '@/i18n';
 import Icon from '@/components/elements/Icon';
 import DropdownMenu from '@/components/elements/dropdown/DropdownMenu';
+import SlidingIndicator from '@/components/elements/SlidingIndicator';
 import NavigationLabel from '@/extensions/NavigationLabel';
 import {
     Navigation,
@@ -213,7 +214,8 @@ function useOverflowNavigation(
 
         const update = () => {
             const children = [...row.children].filter(
-                (child): child is HTMLElement => child !== more && child instanceof HTMLElement
+                (child): child is HTMLElement =>
+                    child !== more && child instanceof HTMLElement && child.dataset.motionIndicator === undefined
             );
 
             for (const child of children) {
@@ -346,7 +348,8 @@ const SubNavigation = ({
                     aria-hidden
                 />
             </button>
-            <div ref={rowRef} id={rowId} onClick={() => setOpen(false)}>
+            <div ref={rowRef} id={rowId} data-motion={expanded ? 'reveal' : undefined} onClick={() => setOpen(false)}>
+                <SlidingIndicator memoryKey={`sub-navigation:${items.map(navItemKey).join(',')}`} />
                 {before}
                 <Navigation items={items}>
                     {(item, state) => (

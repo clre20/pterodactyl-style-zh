@@ -65,7 +65,7 @@ export default function UsageContainer() {
 
         return (
             <>
-                <div className={USAGE_TILE_GRID}>
+                <div data-motion='stagger' className={USAGE_TILE_GRID}>
                     <Stat icon={Server} label={__('Servers with usage')} value={counts.servers.toLocaleString()} />
                     <Stat icon={NodeIcon} label={__('Nodes reporting')} value={counts.nodes.toLocaleString()} />
                     <Stat icon={Server} label={__('Server running time')} value={formatHours(counts.server_hours)} />

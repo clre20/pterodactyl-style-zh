@@ -23,6 +23,8 @@ export interface AppearanceBootstrap {
         /** Seconds between slideshow images. */
         interval: number;
     };
+    /** How springy every animation is, 0 (no overshoot) to 100 (wildly bouncy); see lib/spring.ts. */
+    bounce: number;
 }
 export type AnnouncementLevel = 'info' | 'success' | 'warning' | 'danger';
 export type BackgroundMode = 'random' | 'slideshow';
@@ -38,7 +40,7 @@ export declare const readableOn: (hex: string) => string;
  * the active theme's own colours apply again.
  */
 export declare function applyAppearanceColors(colors: AppearanceBootstrap['colors']): void;
-/** Replaces the values in use, such as after the admin saves the appearance settings, and re-applies the colours. */
+/** Replaces the values in use, such as after the admin saves the appearance settings, and re-applies the colours and spring. */
 export declare function setAppearance(next: AppearanceBootstrap): void;
 /** Called once from the entry point, before the first render, so the page never flashes the default colours. */
 export declare const bootAppearance: () => void;

@@ -8,7 +8,7 @@ const ignoredDescription = [
     ),
 ].join(' ');
 
-function CreateBackupDialog({ model, onClose }: { model: BackupListModel; onClose: () => void }) {
+function CreateBackupDialog({ model, open, onClose }: { model: BackupListModel; open: boolean; onClose: () => void }) {
     const form = useAppForm({
         defaultValues: { name: '', ignored: '', isLocked: false },
         onSubmit: async ({ value }) => {
@@ -22,7 +22,7 @@ function CreateBackupDialog({ model, onClose }: { model: BackupListModel; onClos
         <form.Subscribe selector={(state) => state.isSubmitting}>
             {(submitting) => (
                 <Dialog
-                    open
+                    open={open}
                     title={__('Create server backup')}
                     onClose={onClose}
                     preventExternalClose={submitting}
@@ -80,7 +80,7 @@ function CreateBackupDialog({ model, onClose }: { model: BackupListModel; onClos
 export default function CreateBackupButton({ model }: { model: BackupListModel }) {
     return (
         <Dialog.Trigger trigger={({ onClick }) => <NewButton onClick={onClick}>{__('New backup')}</NewButton>}>
-            {({ open, onClose }) => open && <CreateBackupDialog model={model} onClose={onClose} />}
+            {({ open, onClose }) => <CreateBackupDialog model={model} open={open} onClose={onClose} />}
         </Dialog.Trigger>
     );
 }

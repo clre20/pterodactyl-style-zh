@@ -7,7 +7,7 @@ export type ServerListViewMode = 'list' | 'card';
 export interface ServerRowTools {
     /** The pin and trend buttons, for the row's edge. */
     readonly actions: ReactNode;
-    /** The trend panel while the user has it open, for under the row; null when closed. */
+    /** The trend panel, for under the row; it expands while the user has it open. */
     readonly trend: ReactNode;
     /** Rows of the list, or cards of the grid. */
     readonly view: ServerListViewMode;

@@ -34,6 +34,7 @@ class UpdateAppearanceSettingsRequest extends AdminApiRequest
             'announcement_text' => ['present', 'nullable', 'string', 'max:'.AppearanceSettings::MAX_ANNOUNCEMENT, 'required_if_accepted:announcement_enabled'],
             'background_mode' => ['required', 'string', Rule::in(AppearanceSettings::BACKGROUND_MODES)],
             'background_interval' => ['required', 'integer', 'min:'.AppearanceSettings::MIN_INTERVAL, 'max:'.AppearanceSettings::MAX_INTERVAL],
+            'bounce' => ['required', 'integer', 'min:'.AppearanceSettings::MIN_BOUNCE, 'max:'.AppearanceSettings::MAX_BOUNCE],
         ];
     }
 
@@ -50,11 +51,12 @@ class UpdateAppearanceSettingsRequest extends AdminApiRequest
             'announcement_text' => __('Message'),
             'background_mode' => __('When there are several backgrounds'),
             'background_interval' => __('Slideshow interval (seconds)'),
+            'bounce' => __('Animation bounce'),
         ];
     }
 
     /**
-     * @return array{preset: string, primary: string, secondary: string, login_subtitle: ?string, footer_text: ?string, announcement_enabled: bool, announcement_level: string, announcement_text: ?string, background_mode: string, background_interval: int}
+     * @return array{preset: string, primary: string, secondary: string, login_subtitle: ?string, footer_text: ?string, announcement_enabled: bool, announcement_level: string, announcement_text: ?string, background_mode: string, background_interval: int, bounce: int}
      */
     public function normalize(): array
     {
@@ -71,6 +73,7 @@ class UpdateAppearanceSettingsRequest extends AdminApiRequest
             'announcement_text' => $text('announcement_text'),
             'background_mode' => $this->string('background_mode')->toString(),
             'background_interval' => $this->integer('background_interval'),
+            'bounce' => $this->integer('bounce'),
         ];
     }
 }

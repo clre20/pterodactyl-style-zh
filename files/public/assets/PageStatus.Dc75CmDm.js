@@ -1,0 +1,1 @@
+import{r as e}from"./chunk.QTnfLwEv.js";import{t}from"./jsx-runtime.C-P1bSr0.js";import{Hr as n,m as r}from"./sdk.NBbk8e8C.js";var i=e(t());function a({model:e,className:t,children:a}){return e.error===null?e.loading?(0,i.jsx)(`div`,{className:t,children:(0,i.jsx)(r,{rows:4})}):a:(0,i.jsx)(n,{message:e.error,onRetry:e.retry,className:t})}export{a as t};

@@ -1320,6 +1320,9 @@ included: the engine converts the terminal's colours to the hex and `rgba()` its
 | `--border` | Borders and dividers. | `*-border` |
 | `--input` | Input fills. | `*-input` |
 | `--input-border` | Input borders; defaults to `--input`. | `*-input-border` |
+| `--control-border` | Edge of a switch or checkbox that is off; keep it 3:1 against `--card`. | `*-control-border` |
+| `--control-off` | Track of a switch, and box of a checkbox, that is off. | `*-control-off` |
+| `--control-thumb` | Thumb of a switch that is off. | `*-control-thumb` |
 | `--ring` | Focus rings and outlines. | `*-ring` |
 
 #### Actions and states
