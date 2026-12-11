@@ -33,6 +33,10 @@ class GetUsageRequest extends AdminApiRequest
             'type' => ['sometimes', 'string', Rule::in(['servers', 'nodes'])],
             'sort' => ['sometimes', 'string', Rule::in(array_merge(array_keys(UsageReport::SORTS), array_map(fn (string $sort): string => "-$sort", array_keys(UsageReport::SORTS))))],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:500'],
+            // Narrow a report to one node or one server; ids are not checked against live rows, so deleted ones work.
+            'node' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:4294967295', 'prohibits:server'],
+            'server' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:4294967295', 'prohibits:node'],
+            'search' => ['sometimes', 'nullable', 'string', 'max:191'],
         ];
     }
 
@@ -86,6 +90,22 @@ class GetUsageRequest extends AdminApiRequest
     public function rankingType(): string
     {
         return $this->input('type') === 'nodes' ? 'nodes' : 'servers';
+    }
+
+    /**
+     * The node or server the report is narrowed to, if any.
+     *
+     * @return array{0: 'node'|'server', 1: int}|null
+     */
+    public function filter(): ?array
+    {
+        foreach (['node', 'server'] as $subject) {
+            if ($this->filled($subject)) {
+                return [$subject, $this->integer($subject)];
+            }
+        }
+
+        return null;
     }
 
     private function optionalString(string $key): ?string

@@ -1,4 +1,6 @@
 {
+    "(critical)": "（過高）",
+    "(high)": "（偏高）",
     "Access Denied": "拒絕存取",
     "Actions": "操作",
     "All": "全部",
@@ -19,6 +21,7 @@
     "Hide Replace": "隱藏取代",
     "Hide {{label}}": "隱藏{{label}}",
     "Last page": "最後一頁",
+    "Main": "主選單",
     "Match Case (Alt+C)": "大小寫須相符（Alt+C）",
     "Match Whole Word (Alt+W)": "全字拼寫須相符（Alt+W）",
     "Navigation": "導覽",
@@ -46,5 +49,6 @@
     "Unable to copy text to clipboard.": "無法複製到剪貼簿。",
     "Use Regular Expression (Alt+R)": "使用規則運算式（Alt+R）",
     "You do not have permission to access this page.": "您沒有權限存取此頁面。",
-    "items": "項目"
+    "items": "項目",
+    "{{value}} (default {{default}})": "{{value}}（預設 {{default}}）"
 }

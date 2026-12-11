@@ -193,6 +193,8 @@
     "Disk peak (bytes)": "磁碟峰值 (bytes)",
     "Inbound (bytes)": "接收 (bytes)",
     "Outbound (bytes)": "傳送 (bytes)",
+    "Period": "時段",
+    "Disk latest (bytes)": "磁碟目前用量 (bytes)",
     "The date range may not be longer than :days days.": "日期範圍不可超過 :days 天。",
     "The date range may not start in the future.": "日期範圍的開始日期不可晚於今天。",
     "No usage has been recorded for this node.": "此節點尚無用量紀錄。",

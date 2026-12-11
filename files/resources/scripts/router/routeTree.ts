@@ -97,6 +97,7 @@ import {
     parseTagListSearch,
     parseUserListSearch,
 } from '@/router/search';
+import { parseUsageSearch } from '@/components/admin/usage/usageSearch';
 
 type RouterContext = {
     queryClient: QueryClient;
@@ -855,6 +856,7 @@ const panelChildren = [
         getParentRoute: () => panelRoute,
         path: 'usage',
         staticData: { nav: { label: __('Usage Statistics'), icon: 'chart-line', group: adminGroups.basic } },
+        validateSearch: parseUsageSearch,
         component: componentRoute(() => import('@/components/admin/usage/UsageContainer')),
     }),
     createRoute({

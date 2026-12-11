@@ -6,6 +6,7 @@ export default function BackupsPage({ model, className }: ViewProps<'page.server
     return (
         <PageStatus model={model} className={className}>
             <ServerContentBlock title={__('Backups')} className={className}>
+                <h1 className='sr-only'>{__('Backups')}</h1>
                 <View name='server.backups' />
             </ServerContentBlock>
         </PageStatus>

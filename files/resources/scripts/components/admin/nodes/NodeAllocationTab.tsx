@@ -557,9 +557,9 @@ export default function NodeAllocationTab() {
     const showPagination = allocations !== undefined && (allocations.meta.pagination.total_pages > 1 || page > 1);
 
     return (
-        <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-3'>
+        <div className='grid grid-cols-1 items-start gap-6 xl:grid-cols-3'>
             <TitledGreyBox
-                className='lg:col-span-2'
+                className='xl:col-span-2'
                 contentClassName='p-0'
                 title={
                     <div className='flex min-h-5 items-center justify-between gap-3'>

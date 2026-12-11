@@ -1,1 +1,0 @@
-import{r as e}from"./route.DW0aY6zE.js";import{t}from"./useSuspenseQuery.BJYRAzEg.js";import{t as n}from"./queries.BAYeQOjp.js";var r=e(`/authenticated/panel/eggs/$eggId`),i=()=>{let{eggId:e}=r.useParams();return t(n(e)).data};export{i as t};

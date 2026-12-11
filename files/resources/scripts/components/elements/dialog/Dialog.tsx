@@ -3,6 +3,7 @@ import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import Button from '@/components/elements/Button';
 import { Check, Info, ShieldAlert, TriangleAlert, X } from 'lucide-react';
 import { useSkin, type SkinBinding } from '@/themes/skins';
+import { __ } from '@/i18n';
 import { DialogContext } from './context';
 import DialogFooter from './DialogFooter';
 import type { DialogIconProps, IconPosition, RenderDialogProps } from './types';
@@ -34,6 +35,7 @@ export default function DialogComponent({
     onClose,
     hideCloseIcon,
     preventExternalClose,
+    finalFocus,
     children,
 }: RenderDialogProps) {
     const [icon, setIcon] = useState<DialogIconProps>();
@@ -82,7 +84,12 @@ export default function DialogComponent({
                     <BaseDialog.Backdrop {...ui('backdrop')} />
                     <div {...ui('viewport')}>
                         <div {...ui('container')}>
-                            <BaseDialog.Popup ref={popupRef} {...ui('root')} initialFocus={initialFocus}>
+                            <BaseDialog.Popup
+                                ref={popupRef}
+                                {...ui('root')}
+                                initialFocus={initialFocus}
+                                finalFocus={finalFocus}
+                            >
                                 <div {...ui('body')}>
                                     {iconPosition === 'container' && typeIcon}
                                     <div {...ui('content')}>
@@ -109,6 +116,7 @@ export default function DialogComponent({
                                             type='button'
                                             size='xsmall'
                                             onClick={onClose}
+                                            aria-label={__('Close')}
                                             className={ui.classes('closeButton')}
                                         >
                                             <X {...ui('closeIcon')} />

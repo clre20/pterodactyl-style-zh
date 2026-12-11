@@ -468,7 +468,7 @@ condition allows it. `NavigationLink` links to an item and carries `data-status=
 is active. [`AreaNav`](#the-shell-knows-the-area) below uses both.
 
 `useNavigation('account' | 'server' | 'admin')` returns an area's items outside its layout. Classic's tab
-bar, which folds items that do not fit into a menu, is `SubNavigation` with `SubNavigationLayout` from
+bar, a row that scrolls sideways when its items do not fit, is `SubNavigation` with `SubNavigationLayout` from
 `@pterodactyl/sdk`. In a menu of your own, `<DropdownMenu.Item destination={{ to: '/account' }}>` is a
 link that navigates and closes the menu, and `<DropdownMenu.Item checked={…}>` a choice such as the
 scheme in use, announced as checked and skinned through the item's `checked` state.

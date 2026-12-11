@@ -506,6 +506,7 @@ Route::prefix('/usage')->name('api.admin.usage')->group(function (): void {
     Route::get('/', [UsageController::class, 'overview']);
     Route::get('/ranking', [UsageController::class, 'ranking'])->name('.ranking');
     Route::get('/export', [UsageController::class, 'export'])->name('.export');
+    Route::get('/subjects', [UsageController::class, 'subjects'])->name('.subjects');
     Route::get('/nodes/{id}', [UsageController::class, 'node'])->whereNumber('id')->name('.node');
     Route::get('/servers/{id}', [UsageController::class, 'server'])->whereNumber('id')->name('.server');
 });

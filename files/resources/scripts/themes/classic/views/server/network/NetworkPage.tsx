@@ -6,6 +6,7 @@ export default function NetworkPage({ model, className }: ViewProps<'page.server
     return (
         <PageStatus model={model} className={className}>
             <ServerContentBlock title={__('Network')} className={className}>
+                <h1 className='sr-only'>{__('Network')}</h1>
                 <View name='server.allocations' />
             </ServerContentBlock>
         </PageStatus>

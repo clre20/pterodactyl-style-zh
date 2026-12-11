@@ -89,13 +89,13 @@ it('renders the classic server list from a fixture, with a link and power state 
         </ViewFixtureProvider>
     );
 
-    const survival = await screen.findByRole('link', { name: 'Survival' });
+    const survival = await screen.findByRole('link', { name: /Survival/ });
 
     expect(survival).toHaveAttribute('href', '/server/a1b2c3d4');
     expect(survival).toHaveAttribute('data-status', 'success');
     // The status pill beside the name shows the state, so the row draws no corner dot.
     expect(survival.querySelector('[data-part="status"]')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Creative' })).toHaveAttribute('data-status', 'danger');
+    expect(screen.getByRole('link', { name: /Creative/ })).toHaveAttribute('data-status', 'danger');
     expect(screen.getByRole('switch')).toBeInTheDocument();
 });
 

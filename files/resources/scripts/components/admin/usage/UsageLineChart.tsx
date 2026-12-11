@@ -30,6 +30,8 @@ export interface UsageLineChartProps {
     /** A shorter format for the y-axis ticks, which must fit on one line; defaults to `format`. */
     tickFormat?: (value: number) => string;
     height?: number;
+    /** Names the chart for assistive technology, which then reads it as one image. */
+    label?: string;
 }
 
 type Row = { label: string; title: string } & Partial<Record<UsageLineSeries['dataKey'], number | null>>;
@@ -81,7 +83,7 @@ const LazyLineChart = lazy(async () => {
             }, []);
 
             return (
-                <LineChart width={width} height={height} data={rows} margin={MARGIN}>
+                <LineChart width={width} height={height} data={rows} margin={MARGIN} accessibilityLayer={false}>
                     <CartesianGrid stroke={GRID_COLOR} strokeDasharray='0' vertical={false} />
                     <XAxis
                         dataKey='label'
@@ -159,6 +161,7 @@ export default function UsageLineChart({
     format,
     tickFormat = format,
     height = 220,
+    label,
 }: UsageLineChartProps) {
     const container = useRef<HTMLDivElement>(null);
     const width = useElementWidth(container);
@@ -192,7 +195,13 @@ export default function UsageLineChart({
     }, [points, series, granularity, timezone]);
 
     return (
-        <div ref={container} className='relative' style={{ height }}>
+        <div
+            ref={container}
+            className='relative'
+            style={{ height }}
+            role={label ? 'img' : undefined}
+            aria-label={label}
+        >
             {width > 0 && (
                 <Suspense>
                     <LazyLineChart

@@ -188,12 +188,16 @@ function OwnerValue({ user, ownerName }: { user: UserRef | undefined; ownerName:
         return <span className='text-sm text-muted-foreground'>{__('Unknown')}</span>;
     }
 
+    const label = ownerName ? `${ownerName} (${user.username})` : user.username;
+
     return (
         <>
-            <Link to='/panel/users/$id' params={{ id: user.id }} className={assignmentLinkClass}>
-                {ownerName ? `${ownerName} (${user.username})` : user.username}
+            <Link to='/panel/users/$id' params={{ id: user.id }} className={assignmentLinkClass} title={label}>
+                {label}
             </Link>
-            <p className='mt-0.5 truncate text-xs text-muted-foreground'>{user.email}</p>
+            <p className='mt-0.5 truncate text-xs text-muted-foreground' title={user.email}>
+                {user.email}
+            </p>
         </>
     );
 }
@@ -205,10 +209,12 @@ function NodeValue({ node }: { node: NodeRef | undefined }) {
 
     return (
         <>
-            <Link to='/panel/nodes/$id' params={{ id: node.id }} className={assignmentLinkClass}>
+            <Link to='/panel/nodes/$id' params={{ id: node.id }} className={assignmentLinkClass} title={node.name}>
                 {node.name}
             </Link>
-            <p className='mt-0.5 truncate text-xs text-muted-foreground'>{node.fqdn}</p>
+            <p className='mt-0.5 truncate text-xs text-muted-foreground' title={node.fqdn}>
+                {node.fqdn}
+            </p>
         </>
     );
 }
@@ -220,10 +226,19 @@ function LocationValue({ location }: { location: LocationRef | undefined }) {
 
     return (
         <>
-            <Link to='/panel/locations/$id' params={{ id: location.id }} className={assignmentLinkClass}>
+            <Link
+                to='/panel/locations/$id'
+                params={{ id: location.id }}
+                className={assignmentLinkClass}
+                title={location.short}
+            >
                 {location.short}
             </Link>
-            {location.long && <p className='mt-0.5 truncate text-xs text-muted-foreground'>{location.long}</p>}
+            {location.long && (
+                <p className='mt-0.5 truncate text-xs text-muted-foreground' title={location.long}>
+                    {location.long}
+                </p>
+            )}
         </>
     );
 }
@@ -268,8 +283,8 @@ export default function ServerAboutTab() {
     const ownerName = getOwnerDisplayName(user);
 
     return (
-        <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
-            <div className='lg:col-span-2 space-y-6'>
+        <div className='grid grid-cols-1 xl:grid-cols-3 gap-6'>
+            <div className='xl:col-span-2 space-y-6'>
                 <InformationCard attributes={attributes} allocation={allocation} egg={egg} />
             </div>
             <div className='space-y-6'>

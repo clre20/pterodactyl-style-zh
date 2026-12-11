@@ -68,9 +68,11 @@ export const empty = {
             },
         },
     },
-    title: 'font-header text-lg font-medium tracking-tight text-foreground',
+    // CJK text breaks between any two characters, splitting words ("檔 / 案"); `break-keep` breaks only at
+    // spaces and punctuation, with `wrap-anywhere` as the fallback when a run is too long for the line.
+    title: 'font-header text-lg font-medium tracking-tight text-foreground break-keep wrap-anywhere',
     description:
-        'text-sm/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-accent',
+        'text-sm/relaxed text-muted-foreground break-keep wrap-anywhere [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-accent',
     content: 'flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance',
 } satisfies CompleteSkin<'Empty'>;
 
@@ -103,7 +105,8 @@ export const progressBar = {
 
 export const spinner = {
     root: {
-        base: 'block rounded-full animate-[spin_1s_cubic-bezier(0.55,0.25,0.25,0.7)_infinite] border-muted border-t-foreground',
+        // Reduced motion slows the spin rather than stopping it, so loading still reads as loading.
+        base: 'block rounded-full animate-[spin_1s_cubic-bezier(0.55,0.25,0.25,0.7)_infinite] motion-reduce:[animation-duration:3s] border-muted border-t-foreground',
         variants: {
             blue: { true: 'border-ring border-t-primary' },
             size: {

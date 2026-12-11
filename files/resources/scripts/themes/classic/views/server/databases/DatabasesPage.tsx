@@ -6,6 +6,7 @@ export default function DatabasesPage({ model, className }: ViewProps<'page.serv
     return (
         <PageStatus model={model} className={className}>
             <ServerContentBlock title={__('Databases')} className={className}>
+                <h1 className='sr-only'>{__('Databases')}</h1>
                 <View name='server.databases' />
             </ServerContentBlock>
         </PageStatus>

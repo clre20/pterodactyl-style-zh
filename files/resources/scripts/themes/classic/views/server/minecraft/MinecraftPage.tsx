@@ -170,7 +170,7 @@ function PlayerList({ model, list, canManage, busy, track }: PlayerListProps) {
 
     if (!model.permissions.read) {
         return (
-            <p className='py-6 text-center text-sm text-muted-foreground'>
+            <p className='py-6 text-center text-sm text-balance break-keep wrap-anywhere text-muted-foreground'>
                 {__('You do not have permission to read these lists.')}
             </p>
         );
@@ -185,7 +185,11 @@ function PlayerList({ model, list, canManage, busy, track }: PlayerListProps) {
     }
 
     if (entries.length === 0) {
-        return <p className='py-6 text-center text-sm text-muted-foreground'>{listEmpty(list)}</p>;
+        return (
+            <p className='py-6 text-center text-sm text-balance break-keep wrap-anywhere text-muted-foreground'>
+                {listEmpty(list)}
+            </p>
+        );
     }
 
     const removeLabel = list === 'banned' ? __('Unban') : __('Remove');

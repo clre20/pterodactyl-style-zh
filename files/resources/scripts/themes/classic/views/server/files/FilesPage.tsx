@@ -7,6 +7,7 @@ export default function FilesPage({ model, className }: ViewProps<'page.server.f
     return (
         <PageStatus model={{ ...model, loading: false }} className={className}>
             <ServerContentBlock title={__('File Manager')} className={className}>
+                <h1 className='sr-only'>{__('File Manager')}</h1>
                 <Slot name='server.files.before' />
                 <View name='server.files.manager' />
                 <Slot name='server.files.after' />

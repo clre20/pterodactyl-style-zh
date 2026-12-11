@@ -75,7 +75,7 @@ export default function NodeConfigurationTab() {
         : '';
 
     return (
-        <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
+        <div className='grid grid-cols-1 xl:grid-cols-3 gap-6'>
             <Dialog open={token !== null} title={__('Auto-deploy command generated')} onClose={() => setToken(null)}>
                 <p className='text-sm text-muted-foreground mb-4'>
                     {__(
@@ -99,7 +99,7 @@ export default function NodeConfigurationTab() {
                     </pre>
                 </div>
             </Dialog>
-            <div className='lg:col-span-2'>
+            <div className='xl:col-span-2'>
                 <TitledGreyBox title={__('Configuration File')}>
                     <ConfigurationFile query={query} />
                     <p className='text-xs text-muted-foreground mt-3'>

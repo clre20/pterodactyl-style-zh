@@ -1,1 +1,0 @@
-import{r as e}from"./chunk.QTnfLwEv.js";import{t}from"./react.DdMT624J.js";import{Na as n}from"./theme.CTGKvDRS.js";import{t as r}from"./jsx-runtime.C-P1bSr0.js";t();var i=e(r()),a=({as:e,isLight:t,className:r,...a})=>(0,i.jsx)(e||`label`,{...n(`Label`,{light:!!t})(`root`,r),...a});export{a as t};

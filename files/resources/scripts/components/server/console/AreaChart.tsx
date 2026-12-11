@@ -51,6 +51,8 @@ export interface AreaChartProps {
     suggestedMax?: number;
     tickFormatter?: (value: number) => string;
     height?: number;
+    /** Names the chart for assistive technology, which then reads it as one image. */
+    label?: string;
 }
 
 type YDomain = [number, (dataMax: number) => number] | [number, string];
@@ -103,6 +105,17 @@ const LazyRechartsAreaChart = lazy(async () => {
                     return;
                 }
 
+                // Reduced motion: no slide; each sample jumps the plot so its right edge is the newest sample.
+                if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+                    const lag = Math.min(SLIDE_MS, anchor - right);
+
+                    slider.current.style.transform = `translateX(${(-slideDistance * lag) / SLIDE_MS}px)`;
+
+                    return;
+                }
+
+                slider.current.style.transform = '';
+
                 const animation = slider.current.animate(
                     [{ transform: 'translateX(0)' }, { transform: `translateX(${-slideDistance}px)` }],
                     { duration: SLIDE_MS, easing: 'linear', fill: 'forwards' }
@@ -115,12 +128,18 @@ const LazyRechartsAreaChart = lazy(async () => {
                 }
 
                 return () => animation.cancel();
-            }, [anchor, live, slideDistance]);
+            }, [anchor, right, live, slideDistance]);
 
             return (
                 <>
                     <div className='absolute inset-0'>
-                        <RechartsAreaChart width={width} height={height} data={points} margin={MARGIN}>
+                        <RechartsAreaChart
+                            width={width}
+                            height={height}
+                            data={points}
+                            margin={MARGIN}
+                            accessibilityLayer={false}
+                        >
                             <CartesianGrid stroke={GRID_COLOR} strokeDasharray='0' vertical={false} />
                             <XAxis dataKey='t' type='number' domain={xDomain} allowDataOverflow hide />
                             <YAxis
@@ -162,6 +181,7 @@ const LazyRechartsAreaChart = lazy(async () => {
                                 height={height}
                                 data={points}
                                 margin={{ ...MARGIN, right: 0 }}
+                                accessibilityLayer={false}
                             >
                                 <defs>
                                     {series.map(({ dataKey, color }) => (
@@ -231,6 +251,7 @@ export default function AreaChart({
     suggestedMax,
     tickFormatter,
     height = 180,
+    label,
 }: AreaChartProps) {
     const uid = useId().replaceAll(':', '');
     const container = useRef<HTMLDivElement>(null);
@@ -242,7 +263,13 @@ export default function AreaChart({
     );
 
     return (
-        <div ref={container} className='relative' style={{ height }}>
+        <div
+            ref={container}
+            className='relative'
+            style={{ height }}
+            role={label ? 'img' : undefined}
+            aria-label={label}
+        >
             {width > 0 && (
                 <Suspense>
                     <LazyRechartsAreaChart

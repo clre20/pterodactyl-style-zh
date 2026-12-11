@@ -21,7 +21,8 @@ export const statusPill = {
         base: 'relative inline-block size-2 shrink-0 rounded-full bg-current',
         variants: {
             pulse: {
-                true: 'after:absolute after:inset-0 after:animate-ping after:rounded-full after:bg-current after:[animation-duration:2.2s] motion-reduce:after:animate-none',
+                // Transform and opacity only (keyframes in assets/motion-state.css), so it stays on the compositor.
+                true: 'after:absolute after:inset-0 after:rounded-full after:bg-current after:will-change-[transform,opacity] after:animate-[ms-dot-breathe_2.4s_var(--ease-in-out)_infinite] motion-reduce:after:animate-none',
             },
         },
     },

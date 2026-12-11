@@ -43,6 +43,9 @@ const toolClass = (active = false) =>
         active ? 'bg-primary/20 text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
     );
 
+/** The panel's trigger, the first button in the wrapper, takes focus back when the panel goes away. */
+const focusTrigger = (wrapper: HTMLDivElement | null) => wrapper?.querySelector<HTMLElement>('button')?.focus();
+
 /** Closes a panel on a press outside it or on Escape. */
 function useDismiss(open: boolean, close: () => void) {
     const ref = useRef<HTMLDivElement>(null);
@@ -52,20 +55,45 @@ function useDismiss(open: boolean, close: () => void) {
             return;
         }
 
+        const wrapper = ref.current;
+        let focusedInside = wrapper?.contains(document.activeElement) ?? false;
+        const onFocus = (event: FocusEvent) => {
+            focusedInside = wrapper?.contains(event.target as Node) ?? false;
+        };
+
         const onPointer = (event: PointerEvent) => {
             if (ref.current && !ref.current.contains(event.target as Node)) {
                 close();
             }
         };
 
-        const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close();
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') {
+                return;
+            }
+
+            if (wrapper?.contains(document.activeElement)) {
+                focusTrigger(wrapper);
+            }
+
+            close();
+        };
 
         document.addEventListener('pointerdown', onPointer);
         document.addEventListener('keydown', onKey);
+        document.addEventListener('focusin', onFocus);
 
         return () => {
             document.removeEventListener('pointerdown', onPointer);
             document.removeEventListener('keydown', onKey);
+            document.removeEventListener('focusin', onFocus);
+
+            // Focus inside the panel is lost when it unmounts; hand it back to the trigger.
+            queueMicrotask(() => {
+                if (focusedInside && (!document.activeElement || document.activeElement === document.body)) {
+                    focusTrigger(wrapper);
+                }
+            });
         };
     }, [open, close]);
 

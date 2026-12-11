@@ -100,11 +100,13 @@ export function UsageSummary({ totals, onlineLabel }: { totals: UsageTotals; onl
 /** CPU, memory, disk and network over the range. */
 export function UsageChartGrid({ series, range }: { series: UsagePoint[]; range: UsageRangeInfo }) {
     const chart = (
+        label: string,
         lines: UsageLineSeries[],
         format: (value: number) => string,
         tickFormat?: (value: number) => string
     ) => (
         <UsageLineChart
+            label={label}
             points={series}
             series={lines}
             granularity={range.granularity}
@@ -114,22 +116,21 @@ export function UsageChartGrid({ series, range }: { series: UsagePoint[]; range:
         />
     );
 
+    const network = range.granularity === 'hour' ? __('Network per hour') : __('Network per day');
+
     return (
         <div data-motion='stagger' className='grid grid-cols-1 gap-2 sm:gap-4 lg:grid-cols-2'>
             <ChartCard title={__('CPU (%)')} legend={<Legend series={CPU_SERIES} />}>
-                {chart(CPU_SERIES, formatPercent)}
+                {chart(__('CPU (%)'), CPU_SERIES, formatPercent)}
             </ChartCard>
             <ChartCard title={__('Memory')} legend={<Legend series={MEMORY_SERIES} />}>
-                {chart(MEMORY_SERIES, formatBytes, formatBytesAxis)}
+                {chart(__('Memory'), MEMORY_SERIES, formatBytes, formatBytesAxis)}
             </ChartCard>
             <ChartCard title={__('Disk')} legend={<Legend series={DISK_SERIES} />}>
-                {chart(DISK_SERIES, formatBytes, formatBytesAxis)}
+                {chart(__('Disk'), DISK_SERIES, formatBytes, formatBytesAxis)}
             </ChartCard>
-            <ChartCard
-                title={range.granularity === 'hour' ? __('Network per hour') : __('Network per day')}
-                legend={<Legend series={NETWORK_SERIES} />}
-            >
-                {chart(NETWORK_SERIES, formatBytes, formatBytesAxis)}
+            <ChartCard title={network} legend={<Legend series={NETWORK_SERIES} />}>
+                {chart(network, NETWORK_SERIES, formatBytes, formatBytesAxis)}
             </ChartCard>
         </div>
     );

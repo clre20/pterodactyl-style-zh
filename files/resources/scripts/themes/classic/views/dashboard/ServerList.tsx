@@ -43,7 +43,6 @@ function ServerRow({ item, tools }: { item: ServerListItem; tools: ServerRowTool
     return (
         <ListRow
             destination={{ to: '/server/$id', params: { id: item.identifier } }}
-            aria-label={item.name}
             // The state as an attribute only (assets/glass.css sweeps a starting row's edge): the pill
             // beside the name already shows it, so the row draws no status dot of its own.
             data-status={tone}

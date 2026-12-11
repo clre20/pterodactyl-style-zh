@@ -1,1 +1,0 @@
-import{Mn as e}from"./theme.CTGKvDRS.js";import{r as t}from"./useMutation.CS8F3eE-.js";var n=()=>e(),r=e=>t({...n(),...e}),i=(e,t)=>{let n=Object.entries(e??{}).map(([e,t])=>({value:e,label:t}));return t&&!n.some(e=>e.value===t)?[{value:t,label:t},...n]:n};export{r as n,i as t};

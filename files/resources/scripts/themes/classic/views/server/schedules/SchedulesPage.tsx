@@ -6,6 +6,7 @@ export default function SchedulesPage({ model, className }: ViewProps<'page.serv
     return (
         <PageStatus model={model} className={className}>
             <ServerContentBlock title={__('Schedules')} className={className}>
+                <h1 className='sr-only'>{__('Schedules')}</h1>
                 <View name='server.schedules' />
             </ServerContentBlock>
         </PageStatus>

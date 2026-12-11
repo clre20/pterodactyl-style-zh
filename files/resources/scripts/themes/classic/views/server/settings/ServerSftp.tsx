@@ -1,7 +1,10 @@
+import { useId } from 'react';
 import { __, Button, Card, CopyOnClick, Input, ip, Label } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
 
 export default function ServerSftp({ model, className }: ViewProps<'server.sftp'>) {
+    const id = useId();
+
     if (!model.allowed) {
         return null;
     }
@@ -11,15 +14,15 @@ export default function ServerSftp({ model, className }: ViewProps<'server.sftp'
     return (
         <Card title={__('SFTP Details')} className={className}>
             <div>
-                <Label>{__('Server Address')}</Label>
+                <Label htmlFor={`${id}-address`}>{__('Server Address')}</Label>
                 <CopyOnClick text={`sftp://${host}`}>
-                    <Input type='text' value={`sftp://${host}`} readOnly />
+                    <Input id={`${id}-address`} type='text' value={`sftp://${host}`} readOnly />
                 </CopyOnClick>
             </div>
             <div className='mt-6'>
-                <Label>{__('Username')}</Label>
+                <Label htmlFor={`${id}-username`}>{__('Username')}</Label>
                 <CopyOnClick text={model.username}>
-                    <Input type='text' value={model.username} readOnly />
+                    <Input id={`${id}-username`} type='text' value={model.username} readOnly />
                 </CopyOnClick>
             </div>
             <div className='mt-6 flex items-center'>

@@ -77,7 +77,7 @@ function NavigationBar({ model }: { model: AppLayoutModel }) {
     const links = [...model.links].sort((a, b) => linkOrder[a.id] - linkOrder[b.id]);
 
     return (
-        <div
+        <header
             data-glass='nav'
             className='w-full bg-background shadow-md overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden'
         >
@@ -93,7 +93,7 @@ function NavigationBar({ model }: { model: AppLayoutModel }) {
                         <span className='hidden truncate sm:inline'>{model.brand.name}</span>
                     </PanelLink>
                 </div>
-                <div className='flex shrink-0 items-center gap-0.5 sm:gap-1'>
+                <nav aria-label={__('Main')} className='flex shrink-0 items-center gap-0.5 sm:gap-1'>
                     <SlidingIndicator memoryKey='app-navigation' />
                     <Slot name='nav.items.before' />
                     <View name='app.search' className={navItemClass} />
@@ -124,9 +124,9 @@ function NavigationBar({ model }: { model: AppLayoutModel }) {
                         </button>
                     </Tooltip>
                     <Slot name='nav.items.after' />
-                </div>
+                </nav>
             </div>
-        </div>
+        </header>
     );
 }
 

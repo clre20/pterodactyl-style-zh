@@ -54,6 +54,7 @@
     --danger-edge-soft: color-mix(in oklab, var(--destructive) 25%, transparent);
 
     --state-sweep: linear-gradient(90deg, transparent, var(--warning), transparent);
+    --glass-breathe-ring: color-mix(in oklab, var(--success) 45%, transparent);
 }
 
 @supports (color: oklch(from red l c h)) {
@@ -300,7 +301,7 @@ html.dark {
 
 .dark [data-page-content] div:has(> div > [data-nav-item]) > div {
     gap: 0.25rem;
-    padding: 0.375rem;
+    padding: 0.375rem 0.5rem;
 }
 
 .dark [data-page-content] div:has(> div > [data-nav-item]) > div > :is(a, div) {
@@ -337,25 +338,45 @@ html.dark {
 
 /* Server state ----------------------------------------------------------------------------------- */
 
-/* The uptime tile of a running server breathes too. */
+/* Dashboard server rows off screen skip style, layout and paint (and their looping pulses) until scrolled
+   near; `auto` keeps each row's last rendered height so the scrollbar does not jump. */
+[data-motion='stagger'] > [data-ui='list-row'][data-part='root'][data-status] {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 86px;
+}
+
+/* The uptime tile of a running server breathes too: a fixed glow on a pseudo-element that only fades and
+   swells (transform and opacity), so it never repaints. */
 .dark [data-ui='stat'][data-variant='tile'][data-tone='success'] [data-part='icon'] {
+    position: relative;
+}
+
+.dark [data-ui='stat'][data-variant='tile'][data-tone='success'] [data-part='icon']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-xl, 0.75rem);
+    box-shadow: 0 0 6px 2px var(--glass-breathe-ring);
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, opacity;
     animation: glass-breathe 2.4s ease-in-out infinite;
 }
 
-/* Starting or stopping: a light sweeps along the bottom edge. */
+/* Starting or stopping: a light sweeps along the bottom edge. The light is half the edge wide and slides
+   by its own width, so it moves with a transform instead of repainting a background position. */
 .dark [data-ui='list-row'][data-status='warning']::after,
 [data-power-state='starting']::after,
 [data-power-state='stopping']::after {
     content: '';
     position: absolute;
     left: 0;
-    right: 0;
+    width: 50%;
     bottom: 0;
     height: 2px;
     background: var(--state-sweep);
-    background-size: 50% 100%;
-    background-repeat: no-repeat;
     pointer-events: none;
+    will-change: transform;
     animation: glass-state-sweep 1.4s ease-in-out infinite alternate;
 }
 
@@ -438,13 +459,11 @@ html.dark {
    line slightly short and the line-number gutter drifted away from (wrapped) lines in the egg editors. */
 [data-page-content] {
     /* backwards, not both: a finished transform animation would keep trapping position: fixed children. */
-    animation:
-        glass-page-enter var(--motion-spring-duration) var(--ease-spring) backwards,
-        glass-page-focus var(--motion-base) var(--ease-out) backwards;
+    /* No blur: animating a filter over the whole page re-rasterises every frame of the entrance. */
+    animation: glass-page-enter var(--motion-spring-duration) var(--ease-spring) backwards;
 }
 
-/* Rises from further down and springs a hair past its place; the blur clears faster than the rise, so
-   the text is sharp while it settles. Blur never changes a box's measured size, unlike scale. */
+/* Rises from further down and springs a hair past its place. */
 @keyframes glass-page-enter {
     from {
         opacity: 0;
@@ -456,37 +475,32 @@ html.dark {
     }
 }
 
-@keyframes glass-page-focus {
-    from {
-        filter: blur(6px);
-    }
-    to {
-        filter: none;
-    }
-}
-
+/* The glow hugs the icon, then swells out to ~6px as it fades, like the old spreading shadow. */
 @keyframes glass-breathe {
     0%,
     100% {
-        box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 45%, transparent);
+        opacity: 1;
+        transform: scale(1);
     }
     50% {
-        box-shadow: 0 0 0 6px color-mix(in oklab, var(--success) 0%, transparent);
+        opacity: 0;
+        transform: scale(1.12);
     }
 }
 
 @keyframes glass-state-sweep {
     from {
-        background-position: 0 0;
+        transform: translateX(0);
     }
     to {
-        background-position: 100% 0;
+        transform: translateX(100%);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     [data-page-content],
     .dark [data-ui='stat'] [data-part='icon'],
+    .dark [data-ui='stat'] [data-part='icon']::after,
     .dark [data-ui='list-row']::after,
     [data-power-state]::after {
         animation: none;
@@ -495,7 +509,7 @@ html.dark {
     [data-power-state='starting']::after,
     [data-power-state='stopping']::after,
     .dark [data-ui='list-row'][data-status='warning']::after {
-        background-size: 100% 100%;
+        width: 100%;
     }
 }
 

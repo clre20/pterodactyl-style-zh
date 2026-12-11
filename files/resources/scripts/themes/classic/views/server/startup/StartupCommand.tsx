@@ -18,7 +18,14 @@ export default function StartupCommand({ model, className }: ViewProps<'server.s
             className={className}
         >
             <div className='px-1 py-2'>
-                <p className='rounded-sm bg-terminal px-4 py-2 font-mono'>{model.command}</p>
+                {/* One unbroken line that scrolls sideways: wrapping split the command at every '-' flag. */}
+                <pre
+                    tabIndex={0}
+                    aria-label={__('Startup Command')}
+                    className='overflow-x-auto whitespace-pre rounded-sm bg-terminal px-4 py-2 font-mono'
+                >
+                    {model.command}
+                </pre>
             </div>
         </TitledGreyBox>
     );

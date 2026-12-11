@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from '@tanstack/react-router';
+import { ExternalLink } from 'lucide-react';
 import {
     getCoreRowModel,
     useReactTable,
@@ -33,34 +34,50 @@ const measure = (
     },
 });
 
-const nameColumn = (type: UsageRankingType): ColumnDef<UsageRankingRow> => ({
+/** Switches the usage page to a node or server. */
+export type UsageSubjectSelect = (subject: { node: number } | { server: number }) => void;
+
+const subjectButton = 'min-w-0 truncate text-left text-sm hover:text-accent focus-visible:text-accent';
+
+const nameColumn = (type: UsageRankingType, onSelect?: UsageSubjectSelect): ColumnDef<UsageRankingRow> => ({
     id: 'name',
     header: ({ column }) => (
         <DataTableColumnHeader column={column} title={type === 'servers' ? __('Server') : __('Node')} />
     ),
     cell: ({ row }) => {
         const { id, name, deleted } = row.original;
+        const nameClass = deleted ? 'text-muted-foreground' : 'font-medium text-foreground';
 
         return (
             <div className='flex w-0 min-w-full items-center gap-2'>
-                {deleted ? (
-                    <span className='truncate text-sm text-muted-foreground' title={name}>
+                {onSelect ? (
+                    <button
+                        type='button'
+                        title={__('Show the usage of {{name}}', { name })}
+                        onClick={() => onSelect(type === 'servers' ? { server: id } : { node: id })}
+                        className={`${subjectButton} ${nameClass}`}
+                    >
+                        {name}
+                    </button>
+                ) : (
+                    <span className={`truncate text-sm ${nameClass}`} title={name}>
                         {name}
                     </span>
+                )}
+                {deleted ? (
+                    <Badge size='sm' variant='soft'>
+                        {__('Deleted')}
+                    </Badge>
                 ) : (
                     <Link
                         to={type === 'servers' ? '/panel/servers/$id/usage' : '/panel/nodes/$id/usage'}
                         params={{ id }}
-                        title={name}
-                        className='truncate text-sm font-medium text-foreground hover:text-accent'
+                        title={type === 'servers' ? __('Open the server') : __('Open the node')}
+                        aria-label={type === 'servers' ? __('Open the server') : __('Open the node')}
+                        className='shrink-0 text-muted-foreground hover:text-accent'
                     >
-                        {name}
+                        <ExternalLink aria-hidden className='size-3.5' />
                     </Link>
-                )}
-                {deleted && (
-                    <Badge size='sm' variant='soft'>
-                        {__('Deleted')}
-                    </Badge>
                 )}
             </div>
         );
@@ -69,15 +86,29 @@ const nameColumn = (type: UsageRankingType): ColumnDef<UsageRankingRow> => ({
     meta: { headerClassName: 'min-w-40', cellClassName: 'min-w-40' },
 });
 
-const serverColumns: ColumnDef<UsageRankingRow>[] = [
+const serverColumns = (onSelect?: UsageSubjectSelect): ColumnDef<UsageRankingRow>[] => [
     {
         id: 'node',
         header: __('Node'),
-        cell: ({ row }) => (
-            <span className='block max-w-40 truncate text-sm' title={row.original.node_name ?? undefined}>
-                {row.original.node_name ?? `#${row.original.node_id ?? '-'}`}
-            </span>
-        ),
+        cell: ({ row }) => {
+            const { node_id: nodeId, node_name: nodeName } = row.original;
+            const label = nodeName ?? `#${nodeId ?? '-'}`;
+
+            return onSelect && nodeId ? (
+                <button
+                    type='button'
+                    title={__('Show the usage of {{name}}', { name: label })}
+                    onClick={() => onSelect({ node: nodeId })}
+                    className={`block max-w-40 ${subjectButton}`}
+                >
+                    {label}
+                </button>
+            ) : (
+                <span className='block max-w-40 truncate text-sm' title={nodeName ?? undefined}>
+                    {label}
+                </span>
+            );
+        },
         enableSorting: false,
         meta: { headerClassName: 'hidden @2xl:table-cell', cellClassName: 'hidden @2xl:table-cell' },
     },
@@ -121,14 +152,20 @@ interface Props {
     sort: UsageSortKey;
     desc: boolean;
     onSortChange: (sort: UsageSortKey, desc: boolean) => void;
+    /** Makes the names switch the page to that node or server. */
+    onSelect?: UsageSubjectSelect;
     isFetching?: boolean;
 }
 
 /** Servers or nodes ranked over the range; sorting is done by the panel. */
-export default function UsageRankingTable({ type, rows, sort, desc, onSortChange, isFetching }: Props) {
+export default function UsageRankingTable({ type, rows, sort, desc, onSortChange, onSelect, isFetching }: Props) {
     const columns = useMemo(
-        () => [nameColumn(type), ...(type === 'servers' ? serverColumns : []), ...measureColumns(type)],
-        [type]
+        () => [
+            nameColumn(type, onSelect),
+            ...(type === 'servers' ? serverColumns(onSelect) : []),
+            ...measureColumns(type),
+        ],
+        [type, onSelect]
     );
     const sorting = useMemo<SortingState>(() => [{ id: sort, desc }], [sort, desc]);
 

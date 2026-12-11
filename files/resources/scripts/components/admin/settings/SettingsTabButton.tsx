@@ -12,6 +12,7 @@ export default function SettingsTabButton({ active, onClick, children }: Props) 
             type='button'
             onClick={onClick}
             data-active={active || undefined}
+            aria-current={active ? 'page' : undefined}
             className={cn(
                 'shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-sm transition-colors duration-150',
                 active

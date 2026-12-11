@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pterodactyl\Services\Usage;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
@@ -15,6 +16,7 @@ use stdClass;
  * Reads the usage tables for the admin API. Every query is bounded by the range
  * (an indexed `period` window) and, for rankings, by a row limit.
  *
+ * @phpstan-type UsageFilter array{0: 'node'|'server', 1: int}
  * @phpstan-type UsagePoint array{period: string, samples: int|null, cpu_avg: float|null, cpu_max: float|null, memory_avg: int|null, memory_max: int|null, disk: int|null, disk_max: int|null, network_rx: int|null, network_tx: int|null}
  */
 final class UsageReport
@@ -33,6 +35,9 @@ final class UsageReport
     ];
 
     public const int MAX_EXPORT_ROWS = 10000;
+
+    /** Results of a subject search, such as the usage page's server picker. */
+    public const int SEARCH_LIMIT = 20;
 
     /**
      * The usage over time of the whole panel (subject null), one node or one server.
@@ -119,14 +124,18 @@ final class UsageReport
     }
 
     /**
-     * How many servers and nodes reported in the range, and the hours servers ran.
+     * How many servers and nodes reported in the range, and the hours servers ran;
+     * with a filter, only the servers on that node (or that server and the nodes it ran on).
      *
+     * @param  UsageFilter|null  $filter
      * @return array{servers: int, nodes: int, server_hours: float}
      */
-    public function counts(UsageRange $range): array
+    public function counts(UsageRange $range, ?array $filter = null): array
     {
-        $servers = $this->table($range, 'server')->selectRaw('COUNT(DISTINCT server_id) as total, SUM(samples) as minutes')->first();
-        $nodes = $this->table($range, 'node')->selectRaw('COUNT(DISTINCT node_id) as total')->first();
+        $servers = $this->filtered($range, 'server', $filter)->selectRaw('COUNT(DISTINCT server_id) as total, SUM(samples) as minutes')->first();
+        $nodes = $filter !== null && $filter[0] === 'server'
+            ? $this->filtered($range, 'server', $filter)->selectRaw('COUNT(DISTINCT node_id) as total')->first()
+            : $this->filtered($range, 'node', $filter)->selectRaw('COUNT(DISTINCT node_id) as total')->first();
 
         return [
             'servers' => Scalar::int($servers->total ?? 0),
@@ -138,11 +147,14 @@ final class UsageReport
     /**
      * Servers or nodes ranked by one measure over the range. Deleted subjects are
      * included under the name (and, for servers, node and owner) they last reported with.
+     * A node filter keeps the servers on that node; a server filter keeps that server
+     * (or, ranking nodes, the nodes it ran on).
      *
      * @param  'servers'|'nodes'  $type
+     * @param  UsageFilter|null  $filter
      * @return list<array<string, mixed>>
      */
-    public function ranking(UsageRange $range, string $type, string $sort = 'cpu_avg', string $direction = 'desc', int $limit = 50): array
+    public function ranking(UsageRange $range, string $type, string $sort = 'cpu_avg', string $direction = 'desc', int $limit = 50, ?array $filter = null): array
     {
         $servers = $type === 'servers';
         $key = $servers ? 'server_id' : 'node_id';
@@ -150,7 +162,7 @@ final class UsageReport
             ? 'MAX(server_name) as snapshot_name, MAX(server_uuid) as snapshot_uuid, MAX(node_id) as snapshot_node, MAX(owner_id) as snapshot_owner'
             : 'MAX(node_name) as snapshot_name';
 
-        $rows = $this->table($range, $servers ? 'server' : 'node')
+        $rows = $this->filtered($range, $servers ? 'server' : 'node', $filter)
             ->groupBy($key)
             ->selectRaw("$key as subject_id, $snapshot, SUM(samples) as minutes,
                 COALESCE(SUM(cpu_avg * samples) / NULLIF(SUM(samples), 0), 0) as avg_cpu, MAX(cpu_max) as peak_cpu,
@@ -225,6 +237,110 @@ final class UsageReport
         return $row === null ? null : ['id' => $id, 'name' => Scalar::string($row->name), 'uuid' => Scalar::string($row->uuid), 'deleted' => $live === null];
     }
 
+    /**
+     * Live and deleted servers (or nodes) whose name, uuid or id matches, for a picker.
+     * Live subjects come first; deleted ones are found in the usage snapshots.
+     *
+     * @param  'servers'|'nodes'  $type
+     * @return list<array{id: int, name: string, deleted: bool, uuid?: string, node_id?: int|null, node_name?: string|null}>
+     */
+    public function search(string $type, string $search, int $limit = self::SEARCH_LIMIT): array
+    {
+        $servers = $type === 'servers';
+        $limit = max(1, min($limit, self::SEARCH_LIMIT));
+        $search = mb_trim($search);
+        $escaped = addcslashes($search, '\\%_');
+        $id = $search !== '' && ctype_digit($search) && mb_strlen($search) <= 10 ? (int) $search : null;
+        $key = $servers ? 'server_id' : 'node_id';
+
+        $matching = function (Builder $query, string $name, ?string $uuid, string $idColumn) use ($search, $escaped, $id): Builder {
+            if ($search === '') {
+                return $query;
+            }
+
+            return $query->where(function (Builder $query) use ($name, $uuid, $idColumn, $escaped, $id): void {
+                $query->where($name, 'like', "%$escaped%");
+                if ($uuid !== null) {
+                    $query->orWhere($uuid, 'like', "$escaped%");
+                }
+                if ($id !== null) {
+                    $query->orWhere($idColumn, $id);
+                }
+            });
+        };
+
+        $live = $matching(DB::table($servers ? 'servers' : 'nodes'), 'name', $servers ? 'uuid' : null, 'id')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get($servers ? ['id', 'name', 'uuid', 'node_id'] : ['id', 'name']);
+
+        /** @var Collection<int, stdClass> $deleted */
+        $deleted = new Collection();
+        // Each table is searched within a window on its indexed period: the daily rows the panel keeps,
+        // then the last two days of hourly rows, for a subject deleted before its day was rolled up.
+        $now = CarbonImmutable::now();
+        $tables = [
+            [$servers ? UsageStore::SERVER_DAILY : UsageStore::NODE_DAILY, $now->startOfDay()->subDays(max(1, config()->integer('usage.retention.daily_days', 730)))->toDateString()],
+            [$servers ? UsageStore::SERVER_HOURLY : UsageStore::NODE_HOURLY, $now->startOfDay()->subDays(2)->toDateTimeString()],
+        ];
+        foreach ($tables as [$table, $since]) {
+            // Without a search, deleted subjects are listed only when the live ones leave room.
+            if ($deleted->count() >= $limit || ($search === '' && $live->count() >= $limit)) {
+                break;
+            }
+
+            // Grouped by the indexed subject id, for ids no live row has; the newest ids first.
+            $query = DB::table("$table as u")
+                ->where('u.period', '>=', $since)
+                ->whereNotExists(fn (Builder $query) => $query->selectRaw('1')->from($servers ? 'servers' : 'nodes', 'live')->whereColumn('live.id', "u.$key"))
+                ->whereNotIn("u.$key", $deleted->keys()->all())
+                ->groupBy("u.$key")
+                ->orderByDesc("u.$key")
+                ->limit($limit - $deleted->count())
+                ->selectRaw($servers
+                    ? "u.$key as id, MAX(u.server_name) as name, MAX(u.server_uuid) as uuid, MAX(u.node_id) as node_id"
+                    : "u.$key as id, MAX(u.node_name) as name");
+
+            foreach ($matching($query, $servers ? 'u.server_name' : 'u.node_name', $servers ? 'u.server_uuid' : null, "u.$key")->get() as $row) {
+                $deleted->put(Scalar::int($row->id), $row);
+            }
+        }
+
+        // Deleted subjects keep at least half of the results when there are that many.
+        $live = $live->take(max(intdiv($limit, 2), $limit - $deleted->count()));
+        $deleted = $deleted->take($limit - $live->count());
+
+        if (! $servers) {
+            $node = fn (stdClass $row, bool $deleted): array => ['id' => Scalar::int($row->id), 'name' => Scalar::string($row->name), 'deleted' => $deleted];
+
+            return [
+                ...array_values($live->map(fn (stdClass $row): array => $node($row, false))->all()),
+                ...array_values($deleted->map(fn (stdClass $row): array => $node($row, true))->all()),
+            ];
+        }
+
+        $nodeIds = $live->pluck('node_id')->merge($deleted->pluck('node_id'))->filter()->unique()->values()->all();
+        $nodes = DB::table('nodes')->whereIn('id', $nodeIds)->pluck('name', 'id');
+        $server = function (stdClass $row, bool $deleted) use ($nodes): array {
+            $nodeId = Scalar::nullableInt($row->node_id);
+
+            return [
+                'id' => Scalar::int($row->id),
+                'name' => Scalar::string($row->name),
+                'deleted' => $deleted,
+                'uuid' => Scalar::string($row->uuid),
+                'node_id' => $nodeId,
+                'node_name' => $nodeId !== null && isset($nodes[$nodeId]) ? Scalar::string($nodes[$nodeId]) : null,
+            ];
+        };
+
+        return [
+            ...array_values($live->map(fn (stdClass $row): array => $server($row, false))->all()),
+            ...array_values($deleted->map(fn (stdClass $row): array => $server($row, true))->all()),
+        ];
+    }
+
     /** @return array<string, int|float> */
     private function measures(stdClass $row): array
     {
@@ -269,6 +385,33 @@ final class UsageReport
             ->joinSub($periods, 'latest', fn (JoinClause $join) => $join->on("t.$key", '=', 'latest.latest_id')->on('t.period', '=', 'latest.latest_period'))
             ->get($columns)
             ->keyBy('subject_id');
+    }
+
+    /**
+     * The table limited to the range and, with a filter, to one node or server.
+     * Both filters use indexed columns: (node_id, period) and (server_id, period).
+     *
+     * @param  'node'|'server'  $subject
+     * @param  UsageFilter|null  $filter
+     */
+    private function filtered(UsageRange $range, string $subject, ?array $filter): Builder
+    {
+        $query = $this->table($range, $subject);
+        if ($filter === null) {
+            return $query;
+        }
+
+        [$by, $id] = $filter;
+        if ($by === 'node') {
+            return $query->where('node_id', $id);
+        }
+
+        if ($subject === 'server') {
+            return $query->where('server_id', $id);
+        }
+
+        // The nodes the server ran on during the range.
+        return $query->whereIn('node_id', $this->table($range, 'server')->where('server_id', $id)->select('node_id')->distinct());
     }
 
     /**

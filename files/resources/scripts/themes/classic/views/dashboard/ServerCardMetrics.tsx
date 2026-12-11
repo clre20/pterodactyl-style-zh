@@ -12,6 +12,8 @@ interface Column {
 }
 
 const inks = { danger: 'text-destructive', warning: 'text-warning' } as const;
+/** The alarm in words, since the colour alone doesn't reach a screen reader. */
+const alarms = { danger: __('(critical)'), warning: __('(high)') } as const;
 const ink = ({ alarm }: ServerStatMetric): string => (alarm ? inks[alarm] : 'text-foreground');
 const percent = (value: number) => `${value.toFixed(1)}%`;
 const limitOf = (limit: number, format: (value: number) => string) => (limit === 0 ? __('Unlimited') : format(limit));
@@ -73,6 +75,7 @@ export default function ServerCardMetrics({ model, className }: ViewProps<'dashb
                             )}
                         >
                             <CountUp value={value} />
+                            {alarm && <span className='sr-only'>{alarms[alarm]}</span>}
                         </p>
                         <p className='truncate text-xs text-muted-foreground/80 tabular-nums'>
                             {limit && `/ ${limit}`}

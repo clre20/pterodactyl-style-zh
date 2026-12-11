@@ -32,8 +32,8 @@ export default function ServerCardIdentity({ model, server, className }: ViewPro
                 className='size-10 rounded-lg text-lg ring-1 ring-current/25 @3xl:size-12 @3xl:text-xl'
             />
             <div className='min-w-0'>
-                <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
-                    <ListRow.Title className='min-w-0 truncate text-base leading-6 font-semibold'>
+                <div className='flex min-w-0 items-center gap-2'>
+                    <ListRow.Title className='min-w-0 truncate text-base leading-6 font-semibold' title={model.name}>
                         {model.name}
                     </ListRow.Title>
                     <StatePill state={model.state} />

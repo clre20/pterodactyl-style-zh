@@ -300,6 +300,10 @@ function AppearanceForm({ settings }: { settings: AdminAppearanceSettings }) {
                                     step={1}
                                     value={field.state.value}
                                     aria-label={__('Animation bounce')}
+                                    aria-valuetext={__('{{value}} (default {{default}})', {
+                                        value: field.state.value,
+                                        default: DEFAULT_BOUNCE,
+                                    })}
                                     onChange={(event) => field.handleChange(Number(event.target.value))}
                                     onBlur={field.handleBlur}
                                     data-bounce-slider=''

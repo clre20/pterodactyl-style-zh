@@ -23,6 +23,7 @@ export default function Graphs({ model, className }: ViewProps<'server.graphs'>)
                 <AreaChart
                     data={model.cpu.points}
                     series={CPU_SERIES}
+                    label={__('CPU Load')}
                     live={live}
                     windowMs={windowMs}
                     suggestedMax={model.cpu.limit}
@@ -34,6 +35,7 @@ export default function Graphs({ model, className }: ViewProps<'server.graphs'>)
                 <AreaChart
                     data={model.memory.points}
                     series={MEMORY_SERIES}
+                    label={__('Memory')}
                     live={live}
                     windowMs={windowMs}
                     suggestedMax={model.memory.limit}
@@ -57,6 +59,7 @@ export default function Graphs({ model, className }: ViewProps<'server.graphs'>)
                 <AreaChart
                     data={model.network.points}
                     series={NETWORK_SERIES}
+                    label={__('Network')}
                     live={live}
                     windowMs={windowMs}
                     tickFormatter={bytesToString}

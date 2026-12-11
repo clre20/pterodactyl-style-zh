@@ -1,5 +1,6 @@
 /* oxlint-disable no-restricted-properties -- the OpenAPI client has not been regenerated for this pterodactyl-style-zh route yet (npm run api:refresh needs the Scribe docs build). */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import http from '@/api/http';
 
 export type UsagePreset = 'today' | 'month' | 'year' | 'custom';
@@ -9,6 +10,12 @@ export interface UsageRangeInput {
     range: UsagePreset;
     from?: string;
     to?: string;
+}
+
+/** What a report covers: everything (neither), one node, or one server. Never both. */
+export interface UsageSubjectFilter {
+    node?: number;
+    server?: number;
 }
 
 export interface UsageRangeInfo {
@@ -48,18 +55,27 @@ export interface UsageTotals {
     network_tx: number;
 }
 
-export interface UsageOverview {
-    range: UsageRangeInfo;
-    counts: { servers: number; nodes: number; server_hours: number };
-    totals: UsageTotals;
-    series: UsagePoint[];
-}
-
 export interface UsageSubject {
     id: number;
     name: string;
     uuid?: string;
     deleted: boolean;
+}
+
+export interface UsageOverview {
+    range: UsageRangeInfo;
+    /** The node or server a filtered overview is of. */
+    node?: UsageSubject;
+    server?: UsageSubject;
+    counts: { servers: number; nodes: number; server_hours: number };
+    totals: UsageTotals;
+    series: UsagePoint[];
+}
+
+/** A live or deleted server or node, as the subject pickers list it. */
+export interface UsageSubjectOption extends UsageSubject {
+    node_id?: number | null;
+    node_name?: string | null;
 }
 
 export interface UsageSubjectReport {
@@ -109,7 +125,7 @@ export interface UsageRanking {
     data: UsageRankingRow[];
 }
 
-export interface UsageRankingInput extends UsageRangeInput {
+export interface UsageRankingInput extends UsageRangeInput, UsageSubjectFilter {
     type: UsageRankingType;
     sort: UsageSortKey;
     desc: boolean;
@@ -119,7 +135,12 @@ export interface UsageRankingInput extends UsageRangeInput {
 /** The query string the usage endpoints read; a custom range carries its dates. */
 type UsageRangeParams = Pick<UsageRangeInput, 'range' | 'from' | 'to'>;
 
-interface UsageRankingParams extends UsageRangeParams {
+interface UsageFilterParams {
+    node?: string;
+    server?: string;
+}
+
+interface UsageRankingParams extends UsageRangeParams, UsageFilterParams {
     type: UsageRankingType;
     /** The sort key, prefixed with `-` for descending. */
     sort: string;
@@ -129,8 +150,22 @@ interface UsageRankingParams extends UsageRangeParams {
 const rangeParams = ({ range, from, to }: UsageRangeInput): UsageRangeParams =>
     range === 'custom' && from && to ? { range, from, to } : { range };
 
-const rankingParams = ({ type, sort, desc, limit, ...range }: UsageRankingInput): UsageRankingParams => {
-    const params: UsageRankingParams = { ...rangeParams(range), type, sort: desc ? `-${sort}` : sort };
+/** One of node or server; the panel refuses both. */
+const filterParams = ({ node, server }: UsageSubjectFilter): UsageFilterParams => {
+    if (node) {
+        return { node: String(node) };
+    }
+
+    return server ? { server: String(server) } : {};
+};
+
+const rankingParams = ({ type, sort, desc, limit, node, server, ...range }: UsageRankingInput): UsageRankingParams => {
+    const params: UsageRankingParams = {
+        ...rangeParams(range),
+        ...filterParams({ node, server }),
+        type,
+        sort: desc ? `-${sort}` : sort,
+    };
 
     if (limit) {
         params.limit = String(limit);
@@ -144,17 +179,43 @@ const usageKey = ['admin', 'usage'] as const;
 /** Collected once a minute and written every five, so a minute between refreshes is plenty. */
 const REFETCH_MS = 60_000;
 
-export const useAdminUsageOverview = (input: UsageRangeInput) =>
-    useQuery({
-        queryKey: [...usageKey, 'overview', rangeParams(input)] as const,
-        queryFn: async ({ signal }) =>
-            (await http.get<UsageOverview>('/api/admin/usage', { params: rangeParams(input), signal })).data,
+/** The HTTP status of a failed request, if it got an answer. */
+export const httpStatus = (cause: unknown): number | undefined =>
+    isAxiosError(cause) ? cause.response?.status : undefined;
+
+/** Panel-wide usage, or one node's or server's when the input names it. */
+export const useAdminUsageOverview = (input: UsageRangeInput & UsageSubjectFilter) => {
+    const params = { ...rangeParams(input), ...filterParams(input) };
+
+    return useQuery({
+        queryKey: [...usageKey, 'overview', params] as const,
+        queryFn: async ({ signal }) => (await http.get<UsageOverview>('/api/admin/usage', { params, signal })).data,
         placeholderData: keepPreviousData,
         refetchInterval: REFETCH_MS,
+        // A missing subject is answered by falling back to every server; asking again will not change it.
+        retry: (count, error) => count < 2 && httpStatus(error) !== 404,
+    });
+};
+
+/** Live and deleted servers or nodes matching a search (at most 20), for the subject pickers. */
+export const useAdminUsageSubjects = (type: UsageRankingType, search: string, enabled = true) =>
+    useQuery({
+        queryKey: [...usageKey, 'subjects', type, search] as const,
+        queryFn: async ({ signal }) =>
+            (
+                await http.get<{ type: UsageRankingType; data: UsageSubjectOption[] }>('/api/admin/usage/subjects', {
+                    params: search ? { type, search } : { type },
+                    signal,
+                })
+            ).data.data,
+        placeholderData: keepPreviousData,
+        staleTime: 30_000,
+        enabled,
     });
 
-export const useAdminUsageRanking = (input: UsageRankingInput) =>
+export const useAdminUsageRanking = (input: UsageRankingInput, enabled = true) =>
     useQuery({
+        enabled,
         queryKey: [...usageKey, 'ranking', rankingParams(input)] as const,
         queryFn: async ({ signal }) =>
             (await http.get<UsageRanking>('/api/admin/usage/ranking', { params: rankingParams(input), signal })).data,
@@ -176,7 +237,10 @@ export const useAdminSubjectUsage = (subject: 'nodes' | 'servers', id: number, i
         refetchInterval: REFETCH_MS,
     });
 
-/** Downloads the ranking as CSV; the response is streamed by the panel and saved through a blob link. */
+/**
+ * Downloads the ranking as CSV (a node filter keeps its servers; a server filter exports that
+ * server's usage per hour or day); the response is streamed by the panel and saved through a blob link.
+ */
 export async function downloadUsageCsv(input: UsageRankingInput): Promise<void> {
     const response = await http.get<Blob>('/api/admin/usage/export', {
         params: rankingParams({ ...input, limit: undefined }),

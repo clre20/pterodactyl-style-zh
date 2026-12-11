@@ -47,12 +47,16 @@
     animation: ms-label-in var(--motion-base) var(--ease-out) backwards;
 }
 
-/* Running breathes softly; starting and stopping blink faster, as something is happening right now. */
-[data-ui='status-pill'][data-status='running'] > [data-part='dot'] {
-    animation: ms-dot-breathe 2.4s var(--ease-in-out) infinite;
+/* Running breathes softly (the skin's `pulse` ring, a pseudo-element animating `ms-dot-breathe`); starting
+   and stopping blink faster, as something is happening right now. Both move only transform and opacity,
+   so a dashboard of running servers animates on the compositor instead of repainting every frame. No
+   paint containment: the ring grows past the dot. */
+[data-ui='status-pill'] > [data-part='dot'] {
+    contain: layout style;
 }
 
 [data-ui='status-pill']:is([data-status='starting'], [data-status='stopping']) > [data-part='dot'] {
+    will-change: transform, opacity;
     animation: ms-dot-blink 0.8s var(--ease-in-out) infinite;
 }
 
@@ -82,13 +86,16 @@
     }
 }
 
+/* A ring of the dot's colour, the dot's size at rest, swelling to 4px past it as it fades out. */
 @keyframes ms-dot-breathe {
     0%,
     100% {
-        box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 55%, transparent);
+        opacity: 0.55;
+        transform: scale(1);
     }
     50% {
-        box-shadow: 0 0 0 4px color-mix(in oklab, currentColor 0%, transparent);
+        opacity: 0;
+        transform: scale(2);
     }
 }
 
@@ -346,7 +353,8 @@
 
 /* Reduced motion: the timings are already zero; the looping ones stop outright. */
 @media (prefers-reduced-motion: reduce) {
-    [data-ui='status-pill'][data-status] > [data-part='dot'] {
+    [data-ui='status-pill'][data-status] > [data-part='dot'],
+    [data-ui='status-pill'] > [data-part='dot']::after {
         animation: none;
     }
 }

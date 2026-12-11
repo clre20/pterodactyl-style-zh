@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Search as SearchIcon, SearchX } from 'lucide-react';
 import {
     Alert,
@@ -77,10 +78,12 @@ function Results({ model }: { model: AppSearchModel }) {
 }
 
 export default function Search({ model, className }: ViewProps<'app.search'>) {
+    const trigger = useRef<HTMLButtonElement>(null);
+
     return (
         <>
             {/* Kept mounted so the dialog can play its exit; Base UI renders the contents only while open. */}
-            <Dialog title={__('Search servers')} open={model.open} onClose={model.close}>
+            <Dialog title={__('Search servers')} open={model.open} onClose={model.close} finalFocus={trigger}>
                 <form noValidate onSubmit={(event) => event.preventDefault()}>
                     <InputSpinner visible={model.loading}>
                         <TextField
@@ -95,6 +98,7 @@ export default function Search({ model, className }: ViewProps<'app.search'>) {
             </Dialog>
             <Tooltip placement='bottom' content={__('Search')}>
                 <button
+                    ref={trigger}
                     type='button'
                     aria-label={__('Search')}
                     aria-keyshortcuts={model.shortcut.aria}

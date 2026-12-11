@@ -73,7 +73,9 @@ export default function AuthCard({ title, submit, className, children }: Props) 
     );
 }
 
-export const authLinkClass = 'text-sm text-primary no-underline hover:text-foreground transition-colors duration-150';
+/** Foreground ink keeps the link's contrast on the card; the primary underline marks hover and focus. */
+export const authLinkClass =
+    'text-sm text-foreground no-underline decoration-primary decoration-2 underline-offset-4 hover:underline focus-visible:underline transition-colors duration-150';
 
 /** The 1.x gradient submit button. */
 export const authButtonClass =

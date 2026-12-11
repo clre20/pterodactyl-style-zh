@@ -46,4 +46,11 @@
         --motion-lift: 0px;
         --motion-stagger: 0ms;
     }
+
+    /* Looping utilities (skeletons, "checking" dots) hold still; spinners slow down instead (skins). */
+    .animate-pulse,
+    .animate-ping,
+    .animate-bounce {
+        animation: none;
+    }
 }

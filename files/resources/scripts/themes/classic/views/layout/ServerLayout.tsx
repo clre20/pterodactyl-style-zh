@@ -3,14 +3,12 @@ import { Icon, SubNavigation, SubNavigationLayout, __ } from '@/sdk';
 import { Main, Slot, type NavItem, type ViewProps } from '@/sdk/theme';
 import { tabLabel } from './tabLabel';
 
-/** An icon in the row; it is named once the navigation collapses or moves it into the menu. */
-function AdminLinkLabel({ placement }: { placement: 'row' | 'menu' }) {
+/** An icon in the row, named for assistive technology. */
+function AdminLinkLabel() {
     return (
         <span className='inline-flex items-center gap-2 align-middle' title={__('Open server administration')}>
             <Icon icon={ExternalLink} aria-hidden />
-            <span className={placement === 'row' ? 'sr-only in-data-collapsed:not-sr-only' : undefined}>
-                {__('Open Admin Area')}
-            </span>
+            <span className='sr-only'>{__('Open Admin Area')}</span>
         </span>
     );
 }
@@ -26,10 +24,7 @@ export default function ServerLayout({ model, className, children }: ViewProps<'
                 <SubNavigation
                     className='glass-subnav'
                     items={items}
-                    canOverflow={(item) => item.extensionId !== undefined || item === adminLink}
-                    renderItem={(item, state) =>
-                        item === adminLink ? <AdminLinkLabel placement={state.placement} /> : tabLabel(item, state)
-                    }
+                    renderItem={(item, state) => (item === adminLink ? <AdminLinkLabel /> : tabLabel(item, state))}
                     before={<Slot name='server.navigation.before' data={model.server} />}
                     after={<Slot name='server.navigation.after' data={model.server} />}
                 />
