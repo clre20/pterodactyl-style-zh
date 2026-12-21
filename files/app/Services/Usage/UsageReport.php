@@ -16,8 +16,11 @@ use stdClass;
  * Reads the usage tables for the admin API. Every query is bounded by the range
  * (an indexed `period` window) and, for rankings, by a row limit.
  *
+ * Temperatures exist for nodes only (the host CPU temperature): they are averaged over
+ * the minutes a temperature was read, and are null for a server or without readings.
+ *
  * @phpstan-type UsageFilter array{0: 'node'|'server', 1: int}
- * @phpstan-type UsagePoint array{period: string, samples: int|null, cpu_avg: float|null, cpu_max: float|null, memory_avg: int|null, memory_max: int|null, disk: int|null, disk_max: int|null, network_rx: int|null, network_tx: int|null}
+ * @phpstan-type UsagePoint array{period: string, samples: int|null, cpu_avg: float|null, cpu_max: float|null, memory_avg: int|null, memory_max: int|null, disk: int|null, disk_max: int|null, network_rx: int|null, network_tx: int|null, temperature_samples: int|null, temperature_avg: float|null, temperature_max: float|null}
  */
 final class UsageReport
 {
@@ -32,6 +35,8 @@ final class UsageReport
         'network_rx' => 'rx',
         'network_tx' => 'tx',
         'network_total' => 'total_network',
+        'temperature_avg' => 'avg_temperature',
+        'temperature_max' => 'peak_temperature',
     ];
 
     public const int MAX_EXPORT_ROWS = 10000;
@@ -39,23 +44,32 @@ final class UsageReport
     /** Results of a subject search, such as the usage page's server picker. */
     public const int SEARCH_LIMIT = 20;
 
+    /** Sorts that only node rankings have. */
+    private const array NODE_SORTS = ['temperature_avg', 'temperature_max'];
+
+    /** The weighted temperature of node rows; null where no temperature was read. */
+    private const string TEMPERATURE_SQL = 'SUM(temperature_samples) as temperature_samples, SUM(temperature_avg * temperature_samples) / NULLIF(SUM(temperature_samples), 0) as temperature_avg, MAX(temperature_max) as temperature_max';
+
     /**
      * The usage over time of the whole panel (subject null), one node or one server.
      * Panel and node buckets are sums over servers; a missing bucket has null values.
+     * Panel and node buckets also carry the nodes' temperature (averaged over the
+     * minutes it was read, weighted per node); server buckets have null temperatures.
      *
      * @param  'node'|'server'|null  $subject
      * @return list<UsagePoint>
      */
     public function series(UsageRange $range, ?string $subject = null, ?int $id = null): array
     {
-        $query = $this->table($range, $subject === 'server' ? 'server' : 'node');
+        $servers = $subject === 'server';
+        $query = $this->table($range, $servers ? 'server' : 'node');
         if ($subject !== null && $id !== null) {
             $query->where($subject === 'server' ? 'server_id' : 'node_id', $id);
         }
 
         $rows = $query->groupBy('period')
             ->orderBy('period')
-            ->selectRaw('period, SUM(samples) as samples, SUM(cpu_avg) as cpu_avg, SUM(cpu_max) as cpu_max, SUM(memory_avg) as memory_avg, SUM(memory_max) as memory_max, SUM(disk_last) as disk, SUM(disk_max) as disk_max, SUM(network_rx) as network_rx, SUM(network_tx) as network_tx')
+            ->selectRaw('period, SUM(samples) as samples, SUM(cpu_avg) as cpu_avg, SUM(cpu_max) as cpu_max, SUM(memory_avg) as memory_avg, SUM(memory_max) as memory_max, SUM(disk_last) as disk, SUM(disk_max) as disk_max, SUM(network_rx) as network_rx, SUM(network_tx) as network_tx'.($servers ? '' : ', '.self::TEMPERATURE_SQL))
             ->get();
 
         $byBucket = [];
@@ -66,6 +80,7 @@ final class UsageReport
         $points = [];
         foreach ($range->buckets() as $key => $at) {
             $row = $byBucket[$key] ?? null;
+            $temperature = $row === null || $servers ? null : $row;
             $points[] = [
                 'period' => $at->toIso8601String(),
                 'samples' => $row === null ? null : Scalar::int($row->samples),
@@ -77,6 +92,9 @@ final class UsageReport
                 'disk_max' => $row === null ? null : Scalar::int($row->disk_max),
                 'network_rx' => $row === null ? null : Scalar::int($row->network_rx),
                 'network_tx' => $row === null ? null : Scalar::int($row->network_tx),
+                'temperature_samples' => $temperature === null ? null : Scalar::int($temperature->temperature_samples),
+                'temperature_avg' => $temperature === null ? null : self::nullableRound($temperature->temperature_avg),
+                'temperature_max' => $temperature === null ? null : self::nullableRound($temperature->temperature_max),
             ];
         }
 
@@ -85,19 +103,31 @@ final class UsageReport
 
     /**
      * Totals over a series: averages weighted by the minutes sampled, peaks,
-     * the latest disk reading and the bytes transferred.
+     * the latest disk reading and the bytes transferred; the temperature averaged
+     * over the minutes it was read, and its peak (null without readings).
      *
      * @param  list<UsagePoint>  $series
-     * @return array{online_hours: float, cpu_avg: float, cpu_max: float, memory_avg: int, memory_max: int, disk: int, disk_max: int, network_rx: int, network_tx: int}
+     * @return array{online_hours: float, cpu_avg: float, cpu_max: float, memory_avg: int, memory_max: int, disk: int, disk_max: int, network_rx: int, network_tx: int, temperature_avg: float|null, temperature_max: float|null}
      */
     public function totals(array $series): array
     {
         $samples = 0;
         $cpu = 0.0;
         $memory = 0.0;
-        $totals = ['online_hours' => 0.0, 'cpu_avg' => 0.0, 'cpu_max' => 0.0, 'memory_avg' => 0, 'memory_max' => 0, 'disk' => 0, 'disk_max' => 0, 'network_rx' => 0, 'network_tx' => 0];
+        $temperatureSamples = 0;
+        $temperature = 0.0;
+        $totals = ['online_hours' => 0.0, 'cpu_avg' => 0.0, 'cpu_max' => 0.0, 'memory_avg' => 0, 'memory_max' => 0, 'disk' => 0, 'disk_max' => 0, 'network_rx' => 0, 'network_tx' => 0, 'temperature_avg' => null, 'temperature_max' => null];
 
         foreach ($series as $point) {
+            if ($point['temperature_samples'] !== null && $point['temperature_samples'] > 0 && $point['temperature_avg'] !== null) {
+                $temperatureSamples += $point['temperature_samples'];
+                $temperature += $point['temperature_avg'] * $point['temperature_samples'];
+            }
+
+            if ($point['temperature_max'] !== null) {
+                $totals['temperature_max'] = UsageStore::maxTemperature($totals['temperature_max'], $point['temperature_max']);
+            }
+
             if ($point['samples'] === null) {
                 continue;
             }
@@ -116,6 +146,10 @@ final class UsageReport
         if ($samples > 0) {
             $totals['cpu_avg'] = round($cpu / $samples, 2);
             $totals['memory_avg'] = (int) round($memory / $samples);
+        }
+
+        if ($temperatureSamples > 0) {
+            $totals['temperature_avg'] = round($temperature / $temperatureSamples, 2);
         }
 
         $totals['online_hours'] = round($samples / 60, 1);
@@ -160,7 +194,9 @@ final class UsageReport
         $key = $servers ? 'server_id' : 'node_id';
         $snapshot = $servers
             ? 'MAX(server_name) as snapshot_name, MAX(server_uuid) as snapshot_uuid, MAX(node_id) as snapshot_node, MAX(owner_id) as snapshot_owner'
-            : 'MAX(node_name) as snapshot_name';
+            : 'MAX(node_name) as snapshot_name, SUM(temperature_avg * temperature_samples) / NULLIF(SUM(temperature_samples), 0) as avg_temperature, MAX(temperature_max) as peak_temperature';
+        // Servers have no temperature to sort by.
+        $sort = $servers && in_array($sort, self::NODE_SORTS, true) ? 'cpu_avg' : $sort;
 
         $rows = $this->filtered($range, $servers ? 'server' : 'node', $filter)
             ->groupBy($key)
@@ -184,6 +220,8 @@ final class UsageReport
                 'name' => Scalar::string($live[$row->subject_id] ?? ($latest[$row->subject_id] ?? $row)->snapshot_name),
                 'deleted' => ! isset($live[$row->subject_id]),
                 ...$this->measures($row),
+                'temperature_avg' => self::nullableRound($row->avg_temperature),
+                'temperature_max' => self::nullableRound($row->peak_temperature),
             ])->all());
         }
 
@@ -339,6 +377,11 @@ final class UsageReport
             ...array_values($live->map(fn (stdClass $row): array => $server($row, false))->all()),
             ...array_values($deleted->map(fn (stdClass $row): array => $server($row, true))->all()),
         ];
+    }
+
+    private static function nullableRound(mixed $value): ?float
+    {
+        return $value === null ? null : round(Scalar::float($value), 2);
     }
 
     /** @return array<string, int|float> */

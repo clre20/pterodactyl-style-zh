@@ -32,6 +32,7 @@ use Pterodactyl\Http\Controllers\Api\Admin\Nodes\BulkDeleteAllocationsController
 use Pterodactyl\Http\Controllers\Api\Admin\Nodes\ConfigurationController;
 use Pterodactyl\Http\Controllers\Api\Admin\Nodes\DeleteAllocationBlockController;
 use Pterodactyl\Http\Controllers\Api\Admin\Nodes\DeployTokenController;
+use Pterodactyl\Http\Controllers\Api\Admin\Nodes\HostStatsController;
 use Pterodactyl\Http\Controllers\Api\Admin\Nodes\NodeController;
 use Pterodactyl\Http\Controllers\Api\Admin\Nodes\SystemInformationController;
 use Pterodactyl\Http\Controllers\Api\Admin\Nodes\UniqueIpsController;
@@ -63,6 +64,7 @@ use Pterodactyl\Http\Controllers\Api\Admin\Settings\TestMailController;
 use Pterodactyl\Http\Controllers\Api\Admin\Tags\TagController;
 use Pterodactyl\Http\Controllers\Api\Admin\Themes\ThemeController;
 use Pterodactyl\Http\Controllers\Api\Admin\Usage\UsageController;
+use Pterodactyl\Http\Controllers\Api\Admin\Usage\UsageDataController;
 use Pterodactyl\Http\Controllers\Api\Admin\Users\DisableTwoFactorController;
 use Pterodactyl\Http\Controllers\Api\Admin\Users\ExternalController as UserExternalController;
 use Pterodactyl\Http\Controllers\Api\Admin\Users\UserController;
@@ -160,6 +162,7 @@ Route::prefix('/nodes/{node:id}')->name('api.admin.nodes')->group(function (): v
     Route::get('/system-information', SystemInformationController::class)->name('.system-information');
     Route::post('/deploy-token', DeployTokenController::class)->middleware(RequireSessionAuthentication::class)->name('.deploy-token');
     Route::get('/utilization', UtilizationController::class)->name('.utilization');
+    Route::get('/host-stats', HostStatsController::class)->name('.host-stats');
 });
 
 /*
@@ -509,6 +512,10 @@ Route::prefix('/usage')->name('api.admin.usage')->group(function (): void {
     Route::get('/subjects', [UsageController::class, 'subjects'])->name('.subjects');
     Route::get('/nodes/{id}', [UsageController::class, 'node'])->whereNumber('id')->name('.node');
     Route::get('/servers/{id}', [UsageController::class, 'server'])->whereNumber('id')->name('.server');
+
+    Route::get('/retention', [UsageDataController::class, 'retention'])->name('.retention');
+    Route::put('/retention', [UsageDataController::class, 'updateRetention'])->name('.retention.update');
+    Route::post('/purge', [UsageDataController::class, 'purge'])->name('.purge');
 });
 
 /*

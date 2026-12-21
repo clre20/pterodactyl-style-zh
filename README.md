@@ -19,8 +19,11 @@
 - **深色毛玻璃外觀**：使用者介面與管理後台一致的霧面卡片、跟著主題色變化的背景光暈、頁面切換動畫；手機與觸控裝置自動關閉模糊效果，系統設定為減少動態效果時也會停用動畫
 - **活潑的動畫**：卡片依序彈入、統計數字與圓環從 0 跑到目前數值、選取膠囊滑動、按鈕按壓回彈、對話框彈出、狀態切換閃光、背景光暈緩慢流動；彈力可在後台調整，系統設定為減少動態效果時自動關閉
 - **繁體中文 / English**：頂部列、登入頁、帳戶設定都能切換，選擇會記在帳號上，郵件也會使用同一個語言
-- **用量統計（新）**：管理後台「用量統計」頁面，可依今天、本月、今年或自訂區間，查看每個節點與每台伺服器的處理器、記憶體、磁碟、網路（接收／傳送）用量，附折線圖、排行表與 CSV 匯出；可切換統計對象，只看指定節點或指定伺服器在時間範圍內的總量。節點與伺服器頁面也有各自的「用量」分頁。已刪除的伺服器仍保留紀錄
-- **管理後台總覽**：統計卡，以及每個節點的處理器、記憶體、磁碟即時用量；節點頁的「概況」顯示已分配的處理器、記憶體、磁碟
+- **用量統計**：管理後台「用量統計」頁面，可依今天、本月、今年或自訂區間，查看每個節點與每台伺服器的處理器、記憶體、磁碟、網路（接收／傳送）用量，附折線圖、排行表與 CSV 匯出；可切換統計對象，只看指定節點或指定伺服器在時間範圍內的總量。節點與伺服器頁面也有各自的「用量」分頁。已刪除的伺服器仍保留紀錄
+- **主機監控（新）**：在每個節點裝上附帶的小程式後，管理後台可看到實體主機的處理器（每個核心與平均）、記憶體、磁碟、處理器溫度、負載、處理器型號、主機運作時間與 Wings 版本，每 10 秒更新；用量統計也會記錄節點溫度
+- **圖表下載（新）**：用量統計的圖表可下載成圖片，5 種樣式、4 種尺寸（含社群直式）
+- **用量資料管理（新）**：設定資料保留天數與自動刪除過期資料，也能依節點、伺服器、時間範圍手動刪除
+- **管理後台總覽**：統計卡，以及每個節點的實體主機用量（未安裝主機監控時顯示伺服器合計）；節點頁的「概況」顯示主機狀態與已分配的處理器、記憶體、磁碟
 - **伺服器圖示**：依照伺服器使用的蛋自動選擇（Minecraft、GPU / AI、遊戲、資料庫、網站、程式），也可以自訂 Font Awesome 圖示與顏色
 - **伺服器列表工具**：釘選常用伺服器、依節點分組、清單／卡片兩種檢視、即時篩選；每台伺服器附即時走勢線，可各自切換顯示處理器、記憶體或網路（上傳與下載各一條線）
 - **主控台工具**：快速指令按鈕、指令歷史、搜尋輸出、錯誤與警告自動上色、下載紀錄、清除畫面
@@ -51,6 +54,7 @@
    - 擴充套件的檔案（`public/assets/extensions`）不會被動到
    - 最後會詢問是否把繁體中文設為所有使用者的預設語言
 3. 第一次安裝時，請已開啟面板的人重新整理一次頁面；之後更新主題都會自動套用
+4. （選用）在**每個節點**安裝主機監控，見下方〈[主機監控](#主機監控)〉
 
 ### 從 1.15.3 版主題升級
 
@@ -97,9 +101,30 @@ sudo bash ~/pterodactyl-style-zh/restore.sh /var/www/pterodactyl-backup-日期�
 - 面板每分鐘向每個節點查詢一次所有伺服器的用量（每個節點只發一個請求），整理成每小時與每天的資料
 - 「統計對象」可選全部、指定節點或指定伺服器（含已刪除的伺服器）；排行表點名稱即可切換，網址會記住選擇，CSV 匯出跟著目前的選擇
 - 時間範圍 2 天以內顯示每小時資料，其餘顯示每天資料；每天的資料最多約晚 1 小時更新
-- 每小時資料保留 90 天、每天資料保留 2 年，可在 `config/usage.php` 調整
 - 網路流量以容器啟動後的累計值相減計算，伺服器重新啟動也不會漏算；節點數字是該節點所有伺服器的合計，不含系統本身與 SFTP
+- 節點裝了主機監控後會一併記錄處理器溫度（平均與最高），伺服器沒有溫度
+- 每張圖表都能下載成圖片：玻璃深色、簡報淺色、極簡線稿、霓虹、漸層卡片 5 種樣式，報告／寬版、簡報 Full HD、方形、社群／直式 4 種尺寸
+- 「**資料管理**」按鈕：
+  - 保留設定：每小時資料保留天數（預設 90 天），以及是否自動刪除過期的每天資料（預設保留 2 年，可關閉改為永久保留）；每天 00:37 自動清理一次
+  - 刪除資料：可選全部、指定節點或指定伺服器，以及時間範圍與資料類型，刪除前會顯示筆數並再次確認，並記錄在活動紀錄
 - 需要面板排程（`* * * * * php /var/www/pterodactyl/artisan schedule:run`），並使用 Redis 等可保存資料的快取（官方預設即是）
+
+### 主機監控
+
+Wings 本身不提供整台主機的用量，所以主題附了一個小程式，裝在每個節點上，跟著 Wings 一起啟動與停止，每 10 秒把主機用量回報給面板。只需要 bash、curl 與 systemd，不用開新的連接埠；面板網址與金鑰直接讀取 Wings 的設定檔 `/etc/pterodactyl/config.yml`。
+
+在**每個節點**上執行：
+
+```bash
+cd ~ && curl -L https://github.com/clre20/pterodactyl-style-zh/releases/latest/download/pterodactyl-style-zh.tar.gz | tar xz
+sudo bash pterodactyl-style-zh/node/install.sh
+```
+
+- 會安裝成 `wings-hoststats.service`；再執行一次即可更新
+- 回報的內容：處理器每個核心與平均用量、記憶體、磁碟（Wings 資料所在的磁碟）、處理器溫度、負載、處理器型號、主機運作時間
+- 沒有溫度感測器的主機（部分 VPS）溫度會顯示為無
+- 移除：`sudo bash pterodactyl-style-zh/node/uninstall.sh`
+- 沒有安裝的節點，總覽仍會顯示該節點伺服器的合計用量
 
 ### 自助建立伺服器（額度）
 
@@ -138,8 +163,8 @@ sudo bash ~/pterodactyl-style-zh/restore.sh /var/www/pterodactyl-backup-日期�
 | 路徑 | 內容 |
 | --- | --- |
 | `app/` | 語言切換 API、用量統計、管理後台總覽、外觀設定、額度與自助建立伺服器、Minecraft 狀態查詢、同名檔案處理、伺服器圖示、郵件語言 |
-| `config/usage.php` | 用量統計的保留天數 |
-| `database/migrations/` | 用量統計資料表、額度資料表 `glass_quotas`、蛋的圖示欄位 |
+| `config/usage.php` | 用量統計的預設保留天數 |
+| `database/migrations/` | 用量統計資料表（含節點溫度）、額度資料表 `glass_quotas`、蛋的圖示欄位 |
 | `resources/views/` | 郵件樣板與錯誤頁 |
 | `resources/lang/zh*` | 後端翻譯 |
 | `resources/scripts/` | 前端原始碼（介面翻譯在 `locales/zh/*.json`） |
@@ -179,7 +204,9 @@ sudo bash pterodactyl-style-zh/install.sh /var/www/pterodactyl
 
 The installer backs up every file it replaces and prints a restore command when it finishes. Run the same commands again to update. Restore before upgrading Pterodactyl.
 
-**Usage statistics:** Admin → Usage Statistics shows CPU, memory, disk and network (in/out) per node and per server for today, this month, this year or a custom range, with charts, a ranking table and CSV export. The panel polls each node once a minute (one request per node) and keeps hourly data for 90 days and daily data for 2 years. Requires the standard `schedule:run` cron.
+**Usage statistics:** Admin → Usage Statistics shows CPU, memory, disk and network (in/out) per node and per server for today, this month, this year or a custom range, with charts, a ranking table and CSV export. The panel polls each node once a minute (one request per node). Retention (hourly 90 days, daily 2 years by default, or forever) and manual deletion are under the **Data management** button, and charts can be downloaded as images in 5 styles and 4 sizes. Requires the standard `schedule:run` cron.
+
+**Host monitoring:** Wings has no host-level usage API, so run `sudo bash pterodactyl-style-zh/node/install.sh` on every node. It installs `wings-hoststats.service`, which starts and stops with Wings and pushes per-core CPU, memory, disk, CPU temperature, load, CPU model and uptime to the panel every 10 seconds using the URL and token in `/etc/pterodactyl/config.yml`. Remove it with `node/uninstall.sh`.
 
 **Self-service servers:** turn them on under **Admin → Settings → Quotas**, set a default quota (servers, CPU, memory, disk, databases, backups, extra ports, allowed nodes and eggs) and per-user quotas on each user's page. Users then create, resize and delete their own servers within it. No Wings changes are needed.
 

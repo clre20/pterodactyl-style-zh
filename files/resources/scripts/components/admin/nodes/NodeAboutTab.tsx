@@ -5,6 +5,7 @@ import { deleteAdminNodeInput, type NodeUtilization } from '@/api/admin/nodes/qu
 import { useAdminVersion } from '@/api/admin/version/queries';
 import { useAdminNodeSystemInformation, useAdminNodeUtilization, useDeleteAdminNode } from '@/api/admin/nodes/queries';
 import { useNodeDetail } from '@/components/admin/nodes/useNodeDetail';
+import NodeHostCard from '@/components/admin/nodes/NodeHostCard';
 import TitledGreyBox from '@/components/elements/TitledGreyBox';
 import Code from '@/components/elements/Code';
 import { CountUp, RingGauge, Watermark, WatermarkCard, type RingGaugeColor } from '@/sdk';
@@ -142,7 +143,7 @@ export default function NodeAboutTab() {
 
     return (
         <div className='grid grid-cols-1 xl:grid-cols-3 gap-6'>
-            <div className='xl:col-span-2 space-y-6'>
+            <div className='min-w-0 xl:col-span-2 space-y-6'>
                 <TitledGreyBox title={__('Information')}>
                     <div className='text-sm text-foreground space-y-3'>
                         <div className='flex justify-between items-center'>
@@ -183,6 +184,7 @@ export default function NodeAboutTab() {
                         </pre>
                     </TitledGreyBox>
                 )}
+                <NodeHostCard nodeId={attributes.id} />
                 <TitledGreyBox title={__('Delete Node')}>
                     <p className='text-sm text-muted-foreground'>
                         {__(
@@ -217,7 +219,7 @@ export default function NodeAboutTab() {
                     </div>
                 </TitledGreyBox>
             </div>
-            <div className='space-y-6'>
+            <div className='min-w-0 space-y-6'>
                 {attributes.maintenance_mode && (
                     <TitledGreyBox title={__('Maintenance')}>
                         <p className='text-sm text-warning'>{__('This node is currently under maintenance.')}</p>

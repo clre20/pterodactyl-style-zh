@@ -20,6 +20,8 @@ export interface RenderDialogProps extends DialogProps {
     preventExternalClose?: boolean;
     /** Where focus goes when the dialog closes, for a dialog opened without a trigger. */
     finalFocus?: React.RefObject<HTMLElement | null>;
+    /** Classes added to the popup, such as a wider `max-w-*` for a dialog with a preview. */
+    className?: string;
     title?: React.ReactNode;
     description?: React.ReactNode;
     children?: React.ReactNode;

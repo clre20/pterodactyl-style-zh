@@ -95,7 +95,10 @@
     transition: translate var(--motion-spring-short) var(--ease-spring);
 }
 
-[data-ui='admin-overview-stats'] [data-ui='stat-tile'] {
+/* Every part of a primitive carries its `data-ui` (the label and value of a StatTile are
+   `[data-ui='stat-tile']` too), so surface rules name the root part; otherwise each text line gets the
+   card's glow and its inset top highlight, which read as bright lines across the card. */
+[data-ui='admin-overview-stats'] [data-ui='stat-tile'][data-part='root'] {
     transition:
         border-color var(--motion-fast) var(--ease-out),
         box-shadow var(--motion-base) var(--ease-out);
@@ -104,6 +107,23 @@
 :is([data-ui='list-row'][data-interactive], [data-ui='admin-overview-stats'])
     :is([data-ui='server-icon'][data-part='tile'], [data-ui='list-row'][data-part='icon']) {
     transition:
+        scale var(--motion-spring-short) var(--ease-spring),
+        rotate var(--motion-spring-short) var(--ease-spring);
+}
+
+/* Stat tiles (the usage summaries) lift and glow like the overview cards; their icon tile tips over. */
+[data-ui='stat'][data-part='root'][data-variant='tile'] {
+    transition:
+        border-color var(--motion-fast) var(--ease-out),
+        box-shadow var(--motion-base) var(--ease-out),
+        translate var(--motion-spring-short) var(--ease-spring);
+}
+
+[data-ui='stat'][data-part='root'][data-variant='tile'] > [data-part='icon'] {
+    transition:
+        background-color var(--motion-base) var(--ease-out),
+        color var(--motion-base) var(--ease-out),
+        box-shadow var(--motion-base) var(--ease-out),
         scale var(--motion-spring-short) var(--ease-spring),
         rotate var(--motion-spring-short) var(--ease-spring);
 }
@@ -143,7 +163,7 @@
         translate: 0 var(--motion-lift);
     }
 
-    .dark [data-ui='admin-overview-stats'] > [data-part='stat']:hover [data-ui='stat-tile'] {
+    .dark [data-ui='admin-overview-stats'] > [data-part='stat']:hover [data-ui='stat-tile'][data-part='root'] {
         --motion-stat-edge: color-mix(in oklab, var(--overview-stat-color, var(--primary)) 55%, transparent);
         border-color: var(--motion-stat-edge);
         box-shadow:
@@ -158,9 +178,27 @@
         scale: 1.08;
     }
 
+    [data-ui='stat'][data-part='root'][data-variant='tile']:hover {
+        translate: 0 var(--motion-lift);
+    }
+
+    .dark [data-ui='stat'][data-part='root'][data-variant='tile']:hover {
+        border-color: var(--motion-hover-edge);
+        box-shadow:
+            0 16px 36px -14px color-mix(in oklab, var(--primary) 60%, transparent),
+            var(--glass-shadow);
+    }
+
     /* Table rows (admin lists, keys, files): an accent bar grows in at the row's start. */
     [data-ui='table'][data-part='row']:hover > :first-child {
         box-shadow: inset 3px 0 0 var(--primary);
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    [data-ui='stat'][data-part='root'][data-variant='tile']:hover > [data-part='icon'] {
+        scale: 1.1;
+        rotate: -6deg;
     }
 }
 
@@ -238,7 +276,7 @@
 
 /* Power buttons: on release a ring in the signal's colour (green start, red stop) pulses outwards. The
    pressed state sets the ring at once, the release lets it expand and fade. */
-.dark [data-power-state] [data-ui='button'] {
+.dark [data-power-state] [data-ui='button'][data-part='root'] {
     --power-ring: color-mix(in oklab, var(--power) 65%, transparent);
     box-shadow:
         0 0 18px color-mix(in oklab, var(--power) 26%, transparent),
@@ -260,13 +298,13 @@
         0 0 0 14px color-mix(in oklab, var(--power) 0%, transparent);
 }
 
-.dark [data-power-state] [data-ui='button']:hover:not(:disabled) {
+.dark [data-power-state] [data-ui='button'][data-part='root']:hover:not(:disabled) {
     box-shadow:
         0 0 24px color-mix(in oklab, var(--power) 42%, transparent),
         0 0 0 14px color-mix(in oklab, var(--power) 0%, transparent);
 }
 
-.dark [data-power-state] [data-ui='button']:active:not(:disabled) {
+.dark [data-power-state] [data-ui='button'][data-part='root']:active:not(:disabled) {
     transform: none;
     scale: 0.94;
     box-shadow:

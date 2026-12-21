@@ -236,6 +236,10 @@ return [
             'image' => '已上傳主題 :theme 的 :setting 圖片',
             'image-clear' => '已移除主題 :theme 的 :setting 圖片',
         ],
+        'usage' => [
+            'retention' => '已更新用量統計的資料保留設定',
+            'delete' => '已刪除 :deleted 筆用量統計紀錄',
+        ],
         'user' => [
             'create' => '已建立使用者 :email',
             'update' => '已更新使用者 :email',

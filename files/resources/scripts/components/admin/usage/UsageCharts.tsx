@@ -1,40 +1,36 @@
-import { Clock, Cpu, HardDrive, MemoryStick, Network } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Clock, Cpu, HardDrive, ImageDown, MemoryStick, Network, Thermometer } from 'lucide-react';
+import Button from '@/components/elements/Button';
+import ChartExportDialog from '@/components/admin/usage/export/ChartExportDialog';
+import type { UsageChartMetric, UsageChartSubject } from '@/components/admin/usage/export/usageChartSpec';
 import ChartCard from '@/components/elements/ChartCard';
 import Stat from '@/components/elements/Stat';
 import UsageLineChart, { type UsageLineSeries } from '@/components/admin/usage/UsageLineChart';
 import type { UsagePoint, UsageRangeInfo, UsageTotals } from '@/api/admin/usage/queries';
-import { bytesToString } from '@/lib/formatters';
+import {
+    formatBytes,
+    formatBytesAxis,
+    formatHours,
+    formatPercent,
+    formatTemperature,
+} from '@/components/admin/usage/usageFormat';
+import { isFiniteNumber } from '@/lib/objects';
 import { __ } from '@/i18n';
 
-export const formatPercent = (value: number): string => `${Number(value.toFixed(1))}%`;
+export { formatBytes, formatBytesAxis, formatHours, formatPercent, formatTemperature };
 
-export const formatBytes = (value: number): string => bytesToString(value, 1);
+/** The range has a temperature reading: only nodes report one, and only with a sensor. */
+export const hasTemperature = (totals: UsageTotals, series: readonly UsagePoint[]): boolean =>
+    isFiniteNumber(totals.temperature_avg) ||
+    isFiniteNumber(totals.temperature_max) ||
+    series.some((point) => isFiniteNumber(point.temperature_avg) || isFiniteNumber(point.temperature_max));
 
-const AXIS_BYTE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
-
-/** A short byte size for an axis tick, such as "1.0 GiB" or "334 MiB": at most three digits and one decimal. */
-export const formatBytesAxis = (value: number): string => {
-    if (!(value >= 1)) {
-        return '0 B';
-    }
-
-    let unit = 0;
-    let scaled = value;
-
-    // Moving up at 1000 keeps "1001.4 MiB" from turning into a four-digit label.
-    while (scaled >= 1000 && unit < AXIS_BYTE_UNITS.length - 1) {
-        scaled /= 1024;
-        unit++;
-    }
-
-    // A no-break space: the chart wraps tick labels at spaces.
-    return `${scaled < 10 && unit > 0 ? scaled.toFixed(1) : Math.round(scaled)} ${AXIS_BYTE_UNITS[unit]}`;
-};
+/** A temperature, or a dash when nothing was recorded. */
+const temperatureOrDash = (value: number | null | undefined): string =>
+    isFiniteNumber(value) ? formatTemperature(value) : '—';
 
 /** The grid of summary tiles, shared by the usage page's counts and every range summary. */
 export const USAGE_TILE_GRID = 'mb-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2 sm:gap-4';
-
-export const formatHours = (value: number): string => __('{{hours}} h', { hours: value.toLocaleString() });
 
 const CPU_SERIES: UsageLineSeries[] = [
     { dataKey: 'cpu_avg', color: 'var(--chart-1)', label: __('Average') },
@@ -47,6 +43,10 @@ const MEMORY_SERIES: UsageLineSeries[] = [
 const DISK_SERIES: UsageLineSeries[] = [
     { dataKey: 'disk', color: 'var(--chart-1)', label: __('Used') },
     { dataKey: 'disk_max', color: 'var(--chart-2)', label: __('Peak') },
+];
+const TEMPERATURE_SERIES: UsageLineSeries[] = [
+    { dataKey: 'temperature_avg', color: 'var(--chart-1)', label: __('Average') },
+    { dataKey: 'temperature_max', color: 'var(--chart-2)', label: __('Peak') },
 ];
 const NETWORK_SERIES: UsageLineSeries[] = [
     { dataKey: 'network_rx', color: 'var(--chart-1)', label: __('Inbound') },
@@ -65,7 +65,16 @@ const Legend = ({ series }: { series: UsageLineSeries[] }) => (
 );
 
 /** Summary tiles for a range's totals. */
-export function UsageSummary({ totals, onlineLabel }: { totals: UsageTotals; onlineLabel: string }) {
+export function UsageSummary({
+    totals,
+    onlineLabel,
+    temperature = false,
+}: {
+    totals: UsageTotals;
+    onlineLabel: string;
+    /** Adds the CPU temperature tile; only for everything or a node, with a reading. */
+    temperature?: boolean;
+}) {
     return (
         <div data-motion='stagger' className={USAGE_TILE_GRID}>
             <Stat
@@ -92,13 +101,44 @@ export function UsageSummary({ totals, onlineLabel }: { totals: UsageTotals; onl
                 value={formatBytes(totals.network_rx)}
                 limit={`/ ${formatBytes(totals.network_tx)}`}
             />
+            {temperature && (
+                <Stat
+                    icon={Thermometer}
+                    label={__('Temperature average / peak')}
+                    value={temperatureOrDash(totals.temperature_avg)}
+                    limit={`/ ${temperatureOrDash(totals.temperature_max)}`}
+                />
+            )}
             <Stat icon={Clock} label={onlineLabel} value={formatHours(totals.online_hours)} />
         </div>
     );
 }
 
-/** CPU, memory, disk and network over the range. */
-export function UsageChartGrid({ series, range }: { series: UsagePoint[]; range: UsageRangeInfo }) {
+/** CPU, memory, disk and network over the range, and the CPU temperature when asked. */
+export function UsageChartGrid({
+    series,
+    range,
+    temperature = false,
+    totals,
+    subject,
+}: {
+    series: UsagePoint[];
+    range: UsageRangeInfo;
+    temperature?: boolean;
+    /** With the totals and whose usage this is, every chart gets a "Download chart" button. */
+    totals?: UsageTotals;
+    subject?: UsageChartSubject;
+}) {
+    const [exporting, setExporting] = useState<UsageChartMetric | null>(null);
+    const [lastExport, setLastExport] = useState<UsageChartMetric>('cpu');
+    const exportable = useMemo(
+        () => (totals && subject ? { series, totals, range, subject } : null),
+        [series, totals, range, subject]
+    );
+    const metrics: UsageChartMetric[] = temperature
+        ? ['cpu', 'memory', 'disk', 'network', 'temperature']
+        : ['cpu', 'memory', 'disk', 'network'];
+
     const chart = (
         label: string,
         lines: UsageLineSeries[],
@@ -116,23 +156,63 @@ export function UsageChartGrid({ series, range }: { series: UsagePoint[]; range:
         />
     );
 
-    const network = range.granularity === 'hour' ? __('Network per hour') : __('Network per day');
+    const legend = (lines: UsageLineSeries[], metric: UsageChartMetric, title: string) => (
+        <span className='flex items-center gap-2'>
+            <Legend series={lines} />
+            {exportable && (
+                <Button.Text
+                    type='button'
+                    size='xsmall'
+                    className='-my-1 h-7 w-7 p-0'
+                    aria-label={__('Download the {{chart}} chart', { chart: title })}
+                    title={__('Download chart')}
+                    onClick={() => {
+                        setLastExport(metric);
+                        setExporting(metric);
+                    }}
+                >
+                    <ImageDown aria-hidden className='mx-auto h-4 w-4' />
+                </Button.Text>
+            )}
+        </span>
+    );
+
+    const network = __('Network traffic');
 
     return (
-        <div data-motion='stagger' className='grid grid-cols-1 gap-2 sm:gap-4 lg:grid-cols-2'>
-            <ChartCard title={__('CPU (%)')} legend={<Legend series={CPU_SERIES} />}>
-                {chart(__('CPU (%)'), CPU_SERIES, formatPercent)}
-            </ChartCard>
-            <ChartCard title={__('Memory')} legend={<Legend series={MEMORY_SERIES} />}>
-                {chart(__('Memory'), MEMORY_SERIES, formatBytes, formatBytesAxis)}
-            </ChartCard>
-            <ChartCard title={__('Disk')} legend={<Legend series={DISK_SERIES} />}>
-                {chart(__('Disk'), DISK_SERIES, formatBytes, formatBytesAxis)}
-            </ChartCard>
-            <ChartCard title={network} legend={<Legend series={NETWORK_SERIES} />}>
-                {chart(network, NETWORK_SERIES, formatBytes, formatBytesAxis)}
-            </ChartCard>
-        </div>
+        <>
+            <div data-motion='stagger' className='grid grid-cols-1 gap-2 sm:gap-4 lg:grid-cols-2'>
+                <ChartCard title={__('CPU (%)')} legend={legend(CPU_SERIES, 'cpu', __('CPU (%)'))}>
+                    {chart(__('CPU (%)'), CPU_SERIES, formatPercent)}
+                </ChartCard>
+                <ChartCard title={__('Memory')} legend={legend(MEMORY_SERIES, 'memory', __('Memory'))}>
+                    {chart(__('Memory'), MEMORY_SERIES, formatBytes, formatBytesAxis)}
+                </ChartCard>
+                <ChartCard title={__('Disk')} legend={legend(DISK_SERIES, 'disk', __('Disk'))}>
+                    {chart(__('Disk'), DISK_SERIES, formatBytes, formatBytesAxis)}
+                </ChartCard>
+                <ChartCard title={network} legend={legend(NETWORK_SERIES, 'network', network)}>
+                    {chart(network, NETWORK_SERIES, formatBytes, formatBytesAxis)}
+                </ChartCard>
+                {temperature && (
+                    <ChartCard
+                        title={__('Temperature (°C)')}
+                        legend={legend(TEMPERATURE_SERIES, 'temperature', __('Temperature (°C)'))}
+                    >
+                        {chart(__('Temperature (°C)'), TEMPERATURE_SERIES, formatTemperature)}
+                    </ChartCard>
+                )}
+            </div>
+            {exportable && (
+                <ChartExportDialog
+                    open={exporting !== null}
+                    onClose={() => setExporting(null)}
+                    metric={exporting ?? lastExport}
+                    metrics={metrics}
+                    source={exportable}
+                />
+            )}
+        </>
     );
 }
 

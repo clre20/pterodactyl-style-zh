@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { Download, ExternalLink, Server, Network as NodeIcon } from 'lucide-react';
 import { httpErrorToHuman } from '@/api/http';
@@ -15,7 +15,9 @@ import {
     type UsageSubjectFilter,
 } from '@/api/admin/usage/queries';
 import AdminContentBlock from '@/components/admin/AdminContentBlock';
+import UsageDataDialog from '@/components/admin/usage/UsageDataDialog';
 import UsageRangePicker from '@/components/admin/usage/UsageRangePicker';
+import type { UsageChartSubject } from '@/components/admin/usage/export/usageChartSpec';
 import UsageRankingTable, { type UsageSubjectSelect } from '@/components/admin/usage/UsageRankingTable';
 import UsageSubjectPicker from '@/components/admin/usage/UsageSubjectPicker';
 import {
@@ -32,6 +34,7 @@ import {
     UsageRangeNote,
     UsageSummary,
     formatHours,
+    hasTemperature,
 } from '@/components/admin/usage/UsageCharts';
 import Button from '@/components/elements/Button';
 import Card from '@/components/elements/Card';
@@ -43,6 +46,8 @@ import { notifyHttpError, notifyServerError } from '@/plugins/notifications';
 import { __ } from '@/i18n';
 
 const RANKING_LIMIT = 100;
+
+const isTemperatureSort = (key: UsageSortKey): boolean => key === 'temperature_avg' || key === 'temperature_max';
 
 /** One toast however many times the fallback runs. */
 const FALLBACK_TOAST = 'usage-subject-fallback';
@@ -94,6 +99,15 @@ const onlineLabel = (data: UsageOverview): string => {
 /** The counts, totals and charts of everything, one node, or one server. */
 function OverviewSummary({ data }: { data: UsageOverview }) {
     const { counts, totals, series, range } = data;
+    // Containers have no temperature: only everything or a node, once a host agent reported one.
+    const temperature = !data.server && hasTemperature(totals, series);
+    const chartSubject = useMemo<UsageChartSubject>(() => {
+        const subject = data.server ?? data.node;
+
+        return subject
+            ? { kind: data.server ? 'server' : 'node', id: subject.id, name: subject.name, deleted: subject.deleted }
+            : { kind: 'all' };
+    }, [data.server, data.node]);
 
     return (
         <>
@@ -108,8 +122,14 @@ function OverviewSummary({ data }: { data: UsageOverview }) {
                     <Stat icon={Server} label={__('Server running time')} value={formatHours(counts.server_hours)} />
                 </div>
             )}
-            <UsageSummary totals={totals} onlineLabel={onlineLabel(data)} />
-            <UsageChartGrid series={series} range={range} />
+            <UsageSummary totals={totals} onlineLabel={onlineLabel(data)} temperature={temperature} />
+            <UsageChartGrid
+                series={series}
+                range={range}
+                temperature={temperature}
+                totals={totals}
+                subject={chartSubject}
+            />
             <UsageRangeNote range={range} />
         </>
     );
@@ -168,12 +188,14 @@ export default function UsageContainer() {
 
     // Ranking a node's usage lists its servers; one server's usage has no ranking.
     const rankingType: UsageRankingType = filter.node ? 'servers' : type;
+    // Only nodes have a temperature; a server ranking falls back to CPU rather than an order the panel refuses.
+    const sortKey: UsageSortKey = rankingType === 'servers' && isTemperatureSort(sort.key) ? 'cpu_avg' : sort.key;
     const overview = useAdminUsageOverview({ ...range, ...filter });
     const rankingInput = {
         ...range,
         ...filter,
         type: rankingType,
-        sort: sort.key,
+        sort: sortKey,
         desc: sort.desc,
         limit: RANKING_LIMIT,
     };
@@ -235,7 +257,7 @@ export default function UsageContainer() {
                 <UsageRankingTable
                     type={ranking.data.type}
                     rows={ranking.data.data}
-                    sort={sort.key}
+                    sort={sortKey}
                     desc={sort.desc}
                     onSortChange={(key, desc) => setSort({ key, desc })}
                     onSelect={selectSubject}
@@ -261,7 +283,10 @@ export default function UsageContainer() {
             <div className='mb-4 flex flex-wrap items-center gap-x-4 gap-y-2'>
                 <UsageRangePicker value={range} onChange={setRange} />
                 <UsageSubjectPicker value={filter} current={current} onChange={setFilter} />
-                {filter.server && <div className='ml-auto'>{exportButton}</div>}
+                <div className='ml-auto flex flex-wrap items-center gap-2'>
+                    {filter.server && exportButton}
+                    <UsageDataDialog filter={filter} current={current} />
+                </div>
             </div>
             {content()}
             {!filter.server && (

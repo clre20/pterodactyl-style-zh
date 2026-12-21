@@ -233,7 +233,7 @@
 /* Power buttons ---------------------------------------------------------------------------------------- */
 
 /* Enabling or disabling as the state changes fades between the lit and the dim look. */
-.dark [data-power-state] [data-ui='button'] {
+.dark [data-power-state] [data-ui='button'][data-part='root'] {
     transition:
         background-color var(--motion-base) var(--ease-out),
         border-color var(--motion-base) var(--ease-out),

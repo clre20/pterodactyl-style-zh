@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Pterodactyl\Services\Usage;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Pterodactyl\Support\Scalar;
 use stdClass;
@@ -12,8 +13,10 @@ use stdClass;
 /**
  * Reads and writes the usage tables. Accumulators are the in-cache form of one
  * subject's hour: sums over the sampled minutes, so further minutes can be added.
+ * Only node rows have temperature columns: the host stats agent reads the node's CPU
+ * temperature, and the `temp_*` fields of server accumulators stay empty.
  *
- * @phpstan-type Accumulator array{meta: array<string, int|string|null>, samples: int, cpu_sum: float, cpu_max: float, mem_sum: int, mem_max: int, disk_last: int, disk_max: int, rx: int, tx: int}
+ * @phpstan-type Accumulator array{meta: array<string, int|string|null>, samples: int, cpu_sum: float, cpu_max: float, mem_sum: int, mem_max: int, disk_last: int, disk_max: int, rx: int, tx: int, temp_samples: int, temp_sum: float, temp_max: float|null}
  * @phpstan-type HourBuffer array{servers: array<int, Accumulator>, nodes: array<int, Accumulator>}
  */
 final class UsageStore
@@ -28,7 +31,12 @@ final class UsageStore
 
     private const int CHUNK = 500;
 
+    /** Rows deleted per statement by prune() and purge(). */
+    private const int DELETE_CHUNK = 5000;
+
     private const array METRICS = ['samples', 'cpu_avg', 'cpu_max', 'memory_avg', 'memory_max', 'disk_last', 'disk_max', 'network_rx', 'network_tx', 'updated_at'];
+
+    private const array TEMPERATURE = ['temperature_samples', 'temperature_avg', 'temperature_max'];
 
     /**
      * @param  array<string, int|string|null>  $meta
@@ -47,7 +55,39 @@ final class UsageStore
             'disk_max' => 0,
             'rx' => 0,
             'tx' => 0,
+            'temp_samples' => 0,
+            'temp_sum' => 0.0,
+            'temp_max' => null,
         ];
+    }
+
+    /**
+     * The higher of two temperature peaks, either of which may be missing.
+     */
+    public static function maxTemperature(?float $a, ?float $b): ?float
+    {
+        return $a === null ? $b : ($b === null ? $a : max($a, $b));
+    }
+
+    /**
+     * Buffered hours with every accumulator field present, for a buffer cached by an
+     * older release whose accumulators had fewer fields.
+     *
+     * @param  array<string, HourBuffer>  $hours
+     * @return array<string, HourBuffer>
+     */
+    public static function withDefaults(array $hours): array
+    {
+        $empty = self::emptyAccumulator([]);
+        foreach ($hours as $hour => $buffer) {
+            foreach (['servers', 'nodes'] as $type) {
+                foreach ($buffer[$type] as $id => $acc) {
+                    $hours[$hour][$type][$id] = $acc + $empty;
+                }
+            }
+        }
+
+        return $hours;
     }
 
     /**
@@ -106,6 +146,7 @@ final class UsageStore
                     'node_name' => mb_substr((string) $acc['meta']['name'], 0, 191),
                     'period' => $hour,
                     ...$this->metrics($acc, $now),
+                    ...$this->temperature($acc),
                 ];
             }
         }
@@ -115,7 +156,7 @@ final class UsageStore
         }
 
         foreach (array_chunk($nodes, self::CHUNK) as $chunk) {
-            DB::table(self::NODE_HOURLY)->upsert($chunk, ['node_id', 'period'], ['node_name', ...self::METRICS]);
+            DB::table(self::NODE_HOURLY)->upsert($chunk, ['node_id', 'period'], ['node_name', ...self::METRICS, ...self::TEMPERATURE]);
         }
     }
 
@@ -147,7 +188,7 @@ final class UsageStore
 
         $nodeRows = [];
         foreach ($nodes as $id => $acc) {
-            $nodeRows[] = ['node_id' => $id, ...$acc['meta'], 'period' => $date, ...$this->metrics($acc, $now)];
+            $nodeRows[] = ['node_id' => $id, ...$acc['meta'], 'period' => $date, ...$this->metrics($acc, $now), ...$this->temperature($acc)];
         }
 
         foreach (array_chunk($serverRows, self::CHUNK) as $chunk) {
@@ -155,26 +196,91 @@ final class UsageStore
         }
 
         foreach (array_chunk($nodeRows, self::CHUNK) as $chunk) {
-            DB::table(self::NODE_DAILY)->upsert($chunk, ['node_id', 'period'], ['node_name', ...self::METRICS]);
+            DB::table(self::NODE_DAILY)->upsert($chunk, ['node_id', 'period'], ['node_name', ...self::METRICS, ...self::TEMPERATURE]);
         }
 
         return count($serverRows) + count($nodeRows);
     }
 
     /**
-     * Deletes rows older than the configured retention. Returns the number of rows deleted.
+     * Deletes hourly rows older than `$hourlyDays` days and daily rows older than `$dailyDays`
+     * days (none when null: kept forever), in chunks. Returns the rows deleted per table.
+     *
+     * @return array<string, int>
      */
-    public function prune(): int
+    public function prune(int $hourlyDays, ?int $dailyDays): array
     {
-        $hourlyDays = max(1, config()->integer('usage.retention.hourly_days', 90));
-        $dailyDays = max(1, config()->integer('usage.retention.daily_days', 730));
-        $hourlyCutoff = CarbonImmutable::now()->startOfDay()->subDays($hourlyDays)->toDateTimeString();
-        $dailyCutoff = CarbonImmutable::now()->startOfDay()->subDays($dailyDays)->toDateString();
+        $today = CarbonImmutable::now()->startOfDay();
+        $hourlyCutoff = $today->subDays(max(1, $hourlyDays))->toDateTimeString();
+        $deleted = [];
 
-        return DB::table(self::SERVER_HOURLY)->where('period', '<', $hourlyCutoff)->delete()
-            + DB::table(self::NODE_HOURLY)->where('period', '<', $hourlyCutoff)->delete()
-            + DB::table(self::SERVER_DAILY)->where('period', '<', $dailyCutoff)->delete()
-            + DB::table(self::NODE_DAILY)->where('period', '<', $dailyCutoff)->delete();
+        foreach ([self::SERVER_HOURLY, self::NODE_HOURLY] as $table) {
+            $deleted[$table] = $this->deleteRows($table, fn (Builder $query) => $query->where('period', '<', $hourlyCutoff));
+        }
+
+        if ($dailyDays !== null) {
+            $dailyCutoff = $today->subDays(max(1, $dailyDays))->toDateString();
+            foreach ([self::SERVER_DAILY, self::NODE_DAILY] as $table) {
+                $deleted[$table] = $this->deleteRows($table, fn (Builder $query) => $query->where('period', '<', $dailyCutoff));
+            }
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * The rows an administrator's deletion would remove, per table.
+     *
+     * @return array<string, int>
+     */
+    public function countPurge(UsagePurge $purge): array
+    {
+        $counts = [];
+        foreach ($purge->tables() as $table => $constraint) {
+            $query = DB::table($table);
+            $constraint($query);
+            $counts[$table] = $query->count();
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Deletes what an administrator chose, in chunks. Returns the rows deleted per table.
+     *
+     * @return array<string, int>
+     */
+    public function purge(UsagePurge $purge): array
+    {
+        $deleted = [];
+        foreach ($purge->tables() as $table => $constraint) {
+            $deleted[$table] = $this->deleteRows($table, $constraint);
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * Deletes the matching rows of a table a chunk at a time, so a large deletion never holds
+     * a long lock on a table the collector writes to every five minutes.
+     *
+     * @param  callable(Builder): mixed  $constraint
+     */
+    private function deleteRows(string $table, callable $constraint): int
+    {
+        $deleted = 0;
+
+        do {
+            $query = DB::table($table)->select('id')->limit(self::DELETE_CHUNK);
+            $constraint($query);
+            $ids = $query->pluck('id')->all();
+
+            if ($ids !== []) {
+                $deleted += DB::table($table)->whereIn('id', $ids)->delete();
+            }
+        } while (count($ids) === self::DELETE_CHUNK);
+
+        return $deleted;
     }
 
     /**
@@ -211,6 +317,9 @@ final class UsageStore
                 'disk_max' => max($acc['disk_max'], $current['disk_max']),
                 'rx' => $acc['rx'] + $current['rx'],
                 'tx' => $acc['tx'] + $current['tx'],
+                'temp_samples' => $acc['temp_samples'] + $current['temp_samples'],
+                'temp_sum' => $acc['temp_sum'] + $current['temp_sum'],
+                'temp_max' => self::maxTemperature($acc['temp_max'], $current['temp_max']),
             ];
         }
 
@@ -224,6 +333,9 @@ final class UsageStore
     private function toAccumulator(stdClass $row, array $meta): array
     {
         $samples = Scalar::int($row->samples);
+        // Server rows have no temperature columns.
+        $tempSamples = Scalar::int($row->temperature_samples ?? 0);
+        $tempMax = $row->temperature_max ?? null;
 
         return [
             'meta' => $meta,
@@ -236,6 +348,9 @@ final class UsageStore
             'disk_max' => Scalar::int($row->disk_max),
             'rx' => Scalar::int($row->network_rx),
             'tx' => Scalar::int($row->network_tx),
+            'temp_samples' => $tempSamples,
+            'temp_sum' => Scalar::float($row->temperature_avg ?? 0) * $tempSamples,
+            'temp_max' => $tempMax === null ? null : Scalar::float($tempMax),
         ];
     }
 
@@ -258,6 +373,23 @@ final class UsageStore
             'network_rx' => $acc['rx'],
             'network_tx' => $acc['tx'],
             'updated_at' => $now,
+        ];
+    }
+
+    /**
+     * The temperature columns of a node row; null without a temperature reading.
+     *
+     * @param  Accumulator  $acc
+     * @return array{temperature_samples: int, temperature_avg: float|null, temperature_max: float|null}
+     */
+    private function temperature(array $acc): array
+    {
+        $samples = $acc['temp_samples'];
+
+        return [
+            'temperature_samples' => $samples,
+            'temperature_avg' => $samples > 0 ? round($acc['temp_sum'] / $samples, 2) : null,
+            'temperature_max' => $samples > 0 && $acc['temp_max'] !== null ? round($acc['temp_max'], 2) : null,
         ];
     }
 }

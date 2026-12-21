@@ -23,6 +23,8 @@ return [
     // Minutes a node that did not answer is skipped before it is asked again.
     'backoff' => (int) env('USAGE_STATS_BACKOFF', 3),
 
+    // Defaults only: once an administrator saves the retention on the usage page
+    // (資料管理), the stored values apply (Pterodactyl\Services\Usage\UsageRetention).
     'retention' => [
         'hourly_days' => (int) env('USAGE_STATS_HOURLY_DAYS', 90),
         'daily_days' => (int) env('USAGE_STATS_DAILY_DAYS', 730),

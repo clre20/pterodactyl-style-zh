@@ -9,8 +9,9 @@ import {
     type SortingState,
 } from '@tanstack/react-table';
 import type { UsageRankingRow, UsageRankingType, UsageSortKey } from '@/api/admin/usage/queries';
-import { formatBytes, formatHours, formatPercent } from '@/components/admin/usage/UsageCharts';
+import { formatBytes, formatHours, formatPercent, formatTemperature } from '@/components/admin/usage/UsageCharts';
 import Badge from '@/components/elements/Badge';
+import { isFiniteNumber } from '@/lib/objects';
 import DataTable from '@/components/elements/table/DataTable';
 import DataTableColumnHeader from '@/components/elements/table/DataTableColumnHeader';
 import { __ } from '@/i18n';
@@ -20,13 +21,17 @@ const numeric = { headerClassName: 'text-right', cellClassName: 'text-right tabu
 const measure = (
     id: UsageSortKey,
     title: string,
-    value: (row: UsageRankingRow) => number,
+    value: (row: UsageRankingRow) => number | null | undefined,
     format: (value: number) => string,
     hiddenBelow = ''
 ): ColumnDef<UsageRankingRow> => ({
     id,
     header: ({ column }) => <DataTableColumnHeader column={column} title={title} />,
-    cell: ({ row }) => format(value(row.original)),
+    cell: ({ row }) => {
+        const reading = value(row.original);
+
+        return isFiniteNumber(reading) ? format(reading) : '—';
+    },
     enableSorting: true,
     meta: {
         headerClassName: `${numeric.headerClassName} ${hiddenBelow}`.trim(),
@@ -146,6 +151,27 @@ const measureColumns = (type: UsageRankingType): ColumnDef<UsageRankingRow>[] =>
     measure('network_tx', __('Outbound'), (row) => row.network_tx, formatBytes, 'hidden @md:table-cell'),
 ];
 
+/** Node rows with a host agent carry the CPU temperature. */
+const temperatureColumns = (): ColumnDef<UsageRankingRow>[] => [
+    measure(
+        'temperature_avg',
+        __('Temperature avg'),
+        (row) => row.temperature_avg,
+        formatTemperature,
+        'hidden @lg:table-cell'
+    ),
+    measure(
+        'temperature_max',
+        __('Temperature peak'),
+        (row) => row.temperature_max,
+        formatTemperature,
+        'hidden @lg:table-cell'
+    ),
+];
+
+const hasTemperatureRows = (rows: readonly UsageRankingRow[]): boolean =>
+    rows.some((row) => isFiniteNumber(row.temperature_avg) || isFiniteNumber(row.temperature_max));
+
 interface Props {
     type: UsageRankingType;
     rows: UsageRankingRow[];
@@ -159,13 +185,15 @@ interface Props {
 
 /** Servers or nodes ranked over the range; sorting is done by the panel. */
 export default function UsageRankingTable({ type, rows, sort, desc, onSortChange, onSelect, isFetching }: Props) {
+    const temperature = type === 'nodes' && hasTemperatureRows(rows);
     const columns = useMemo(
         () => [
             nameColumn(type, onSelect),
             ...(type === 'servers' ? serverColumns(onSelect) : []),
             ...measureColumns(type),
+            ...(temperature ? temperatureColumns() : []),
         ],
-        [type, onSelect]
+        [type, onSelect, temperature]
     );
     const sorting = useMemo<SortingState>(() => [{ id: sort, desc }], [sort, desc]);
 

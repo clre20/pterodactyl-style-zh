@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Pterodactyl\Data\ServerState;
 use Pterodactyl\Models\Node;
 use Pterodactyl\Services\Daemon\NodeClient;
+use Pterodactyl\Services\Nodes\HostStatsStore;
 use Pterodactyl\Support\Scalar;
 use Throwable;
 
@@ -22,6 +23,9 @@ use Throwable;
  * Wings reports network counters as totals since the container started, so the
  * collector keeps the last reading per server and stores the difference; a reading
  * lower than the last one means the container restarted, and counts from zero.
+ *
+ * A node whose host stats agent sent a fresh reading with a CPU temperature also gets a
+ * temperature sample for the minute (a cache read, no request to the node).
  *
  * @phpstan-import-type Accumulator from UsageStore
  * @phpstan-import-type HourBuffer from UsageStore
@@ -39,7 +43,7 @@ final readonly class UsageCollector
     /** A server first seen within this uptime (ms) started during the last minute: count its counters whole. */
     private const int FRESH_UPTIME_MS = 90_000;
 
-    public function __construct(private UsageStore $store, private CacheRepository $cache) {}
+    public function __construct(private UsageStore $store, private CacheRepository $cache, private HostStatsStore $hostStats) {}
 
     /**
      * @return array{nodes: int, failed: int, servers: int, flushed: bool}
@@ -49,9 +53,7 @@ final readonly class UsageCollector
         $now ??= CarbonImmutable::now();
         $hour = $now->startOfHour()->toDateTimeString();
 
-        /** @var array{hours?: array<string, HourBuffer>} $buffer */
-        $buffer = $this->cache->get(self::BUFFER_KEY, []);
-        $hours = $buffer['hours'] ?? [];
+        $hours = $this->buffered();
         $hours[$hour] ??= $this->store->load($hour);
 
         $reports = [];
@@ -90,11 +92,50 @@ final readonly class UsageCollector
      */
     public function flush(): void
     {
-        /** @var array{hours?: array<string, HourBuffer>} $buffer */
-        $buffer = $this->cache->get(self::BUFFER_KEY, []);
-        if (! empty($buffer['hours'])) {
-            $this->store->write($buffer['hours']);
+        $hours = $this->buffered();
+        if ($hours !== []) {
+            $this->store->write($hours);
         }
+    }
+
+    /**
+     * Drops what an administrator deleted from the buffered hours, so the next flush does not
+     * write the deleted minutes back. Best effort: a collection running at the same moment
+     * still holds its own copy and may write its hour again, and minutes sampled after the
+     * deletion are new data. Neither leaves the buffer inconsistent: an hour is replaced whole.
+     * Returns the number of accumulators removed.
+     */
+    public function forget(UsagePurge $purge): int
+    {
+        $hours = $this->buffered();
+        $removed = 0;
+
+        foreach ($hours as $hour => $buffer) {
+            if (! $purge->coversHour((string) $hour)) {
+                continue;
+            }
+
+            foreach ($buffer['servers'] as $id => $acc) {
+                $node = $acc['meta']['node_id'] ?? null;
+                if ($purge->coversServer($id, is_numeric($node) ? (int) $node : null)) {
+                    unset($hours[$hour]['servers'][$id]);
+                    $removed++;
+                }
+            }
+
+            foreach (array_keys($buffer['nodes']) as $id) {
+                if ($purge->coversNode($id)) {
+                    unset($hours[$hour]['nodes'][$id]);
+                    $removed++;
+                }
+            }
+        }
+
+        if ($removed > 0) {
+            $this->cache->put(self::BUFFER_KEY, ['hours' => $hours], now()->addHours(2));
+        }
+
+        return $removed;
     }
 
     /**
@@ -108,6 +149,19 @@ final readonly class UsageCollector
         $uuid = is_array($configuration) ? ($configuration['uuid'] ?? null) : null;
 
         return is_string($uuid) ? $uuid : null;
+    }
+
+    /**
+     * The hours buffered in the cache.
+     *
+     * @return array<string, HourBuffer>
+     */
+    private function buffered(): array
+    {
+        /** @var array{hours?: array<string, HourBuffer>} $buffer */
+        $buffer = $this->cache->get(self::BUFFER_KEY, []);
+
+        return UsageStore::withDefaults($buffer['hours'] ?? []);
     }
 
     /**
@@ -135,6 +189,7 @@ final readonly class UsageCollector
             }
         }
 
+        $hosts = $this->hostStats->freshMany(array_keys($reports));
         $counters = $uuids === [] ? [] : $this->cache->many(array_map(fn (string $uuid): string => self::NETWORK_KEY.$uuid, $uuids));
         $nextCounters = [];
         $sampled = 0;
@@ -185,7 +240,16 @@ final readonly class UsageCollector
 
             $acc = $hour['nodes'][$nodeId] ?? UsageStore::emptyAccumulator([]);
             $acc['meta'] = ['name' => (string) $node->name];
-            $hour['nodes'][$nodeId] = $this->add($acc, true, $total['cpu'], $total['mem'], $total['disk'], $total['rx'], $total['tx']);
+            $acc = $this->add($acc, true, $total['cpu'], $total['mem'], $total['disk'], $total['rx'], $total['tx']);
+
+            $temperature = $hosts[$nodeId]['temperature'] ?? null;
+            if ($temperature !== null) {
+                $acc['temp_samples']++;
+                $acc['temp_sum'] += $temperature;
+                $acc['temp_max'] = UsageStore::maxTemperature($acc['temp_max'], $temperature);
+            }
+
+            $hour['nodes'][$nodeId] = $acc;
         }
 
         if ($nextCounters !== []) {

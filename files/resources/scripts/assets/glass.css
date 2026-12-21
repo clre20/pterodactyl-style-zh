@@ -392,7 +392,7 @@ html.dark {
 
 /* Power buttons: tinted glass in their signal's colour with a soft glow; a button that cannot be
    pressed is flat and dim. Start follows the success colour, restart stays neutral glass, stop is a red outline. */
-.dark [data-power-state] [data-ui='button'] {
+.dark [data-power-state] [data-ui='button'][data-part='root'] {
     --power: var(--muted-foreground);
     color: var(--power-ink, var(--foreground));
     --power-fill: color-mix(in oklab, var(--power) 16%, transparent);
@@ -434,16 +434,16 @@ html.dark {
     --power-edge: color-mix(in oklab, var(--destructive) 70%, transparent);
 }
 
-.dark [data-power-state] [data-ui='button']:hover:not(:disabled) {
+.dark [data-power-state] [data-ui='button'][data-part='root']:hover:not(:disabled) {
     background-color: var(--power-fill-hover);
     box-shadow: 0 0 24px color-mix(in oklab, var(--power) 42%, transparent);
 }
 
-.dark [data-power-state] [data-ui='button']:active:not(:disabled) {
+.dark [data-power-state] [data-ui='button'][data-part='root']:active:not(:disabled) {
     transform: scale(0.97);
 }
 
-.dark [data-power-state] [data-ui='button']:disabled {
+.dark [data-power-state] [data-ui='button'][data-part='root']:disabled {
     color: var(--muted-foreground);
     background-color: var(--card);
     border-color: var(--border);

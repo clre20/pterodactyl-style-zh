@@ -236,6 +236,10 @@ return [
             'image' => 'Uploaded the :setting image of the :theme theme',
             'image-clear' => 'Removed the :setting image of the :theme theme',
         ],
+        'usage' => [
+            'retention' => 'Updated the usage statistics retention',
+            'delete' => 'Deleted :deleted usage statistics rows',
+        ],
         'user' => [
             'create' => 'Created the user :email',
             'update' => 'Updated the user :email',

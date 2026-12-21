@@ -36,6 +36,7 @@ export default function DialogComponent({
     hideCloseIcon,
     preventExternalClose,
     finalFocus,
+    className,
     children,
 }: RenderDialogProps) {
     const [icon, setIcon] = useState<DialogIconProps>();
@@ -86,7 +87,7 @@ export default function DialogComponent({
                         <div {...ui('container')}>
                             <BaseDialog.Popup
                                 ref={popupRef}
-                                {...ui('root')}
+                                {...ui('root', className)}
                                 initialFocus={initialFocus}
                                 finalFocus={finalFocus}
                             >

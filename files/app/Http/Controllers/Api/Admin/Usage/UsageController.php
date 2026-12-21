@@ -69,7 +69,7 @@ class UsageController extends AdminApiController
      */
     #[Endpoint('Get usage ranking', 'Returns servers or nodes ranked by a usage measure. Deleted servers and nodes are included.')]
     #[QueryParam('type', 'string', 'What to rank.', required: false, example: 'servers', enum: ['servers', 'nodes'])]
-    #[QueryParam('sort', 'string', 'The measure to sort by. Prefix with "-" for descending order.', required: false, example: '-cpu_avg')]
+    #[QueryParam('sort', 'string', 'The measure to sort by. Prefix with "-" for descending order. `temperature_avg` and `temperature_max` sort nodes only.', required: false, example: '-cpu_avg')]
     #[QueryParam('limit', 'integer', 'Rows to return. The maximum is 500.', required: false, example: 50)]
     #[QueryParam('node', 'integer', 'Only the servers that ran on this node (or, ranking nodes, this node). Not with `server`.', required: false, example: 3)]
     #[QueryParam('server', 'integer', 'Only this server (or, ranking nodes, the nodes it ran on). Not with `node`.', required: false, example: 12)]
@@ -142,6 +142,10 @@ class UsageController extends AdminApiController
             ? [__('ID'), 'UUID', __('Server'), __('Node'), __('Owner'), __('Deleted')]
             : [__('ID'), __('Node'), __('Deleted')];
         $header = [...$header, __('Online hours'), __('CPU average (%)'), __('CPU peak (%)'), __('Memory average (bytes)'), __('Memory peak (bytes)'), __('Disk peak (bytes)'), __('Inbound (bytes)'), __('Outbound (bytes)')];
+        if (! $servers) {
+            // The host CPU temperature, read by the host stats agent beside Wings.
+            $header = [...$header, __('Temperature average (°C)'), __('Temperature peak (°C)')];
+        }
 
         return $this->csv($filename, $header, function () use ($range, $type, $sort, $direction, $servers, $filter): iterable {
             foreach ($this->report->ranking($range, $type, $sort, $direction, UsageReport::MAX_EXPORT_ROWS, $filter) as $row) {
@@ -159,6 +163,7 @@ class UsageController extends AdminApiController
                     $row['disk_max'],
                     $row['network_rx'],
                     $row['network_tx'],
+                    ...($servers ? [] : [$row['temperature_avg'] ?? null, $row['temperature_max'] ?? null]),
                 ];
             }
         });

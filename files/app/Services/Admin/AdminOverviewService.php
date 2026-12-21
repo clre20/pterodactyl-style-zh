@@ -15,6 +15,7 @@ use Pterodactyl\Models\Location;
 use Pterodactyl\Models\Node;
 use Pterodactyl\Models\Server;
 use Pterodactyl\Models\User;
+use Pterodactyl\Services\Nodes\HostStatsStore;
 use Pterodactyl\Support\Scalar;
 use stdClass;
 use Throwable;
@@ -23,13 +24,23 @@ use Throwable;
  * The admin overview: resource counts and a live snapshot of every node. Allocated
  * resources come from one grouped query; live usage is the sum of the servers' stats
  * that Wings reports in a single GET /api/servers per node, fetched concurrently with
- * short timeouts. The whole snapshot is cached briefly so the page can poll it.
+ * short timeouts. The whole snapshot is cached briefly so the page can poll it. Each
+ * node's Wings version comes from GET /api/system in the same pool, but is cached for
+ * DAEMON_VERSION_SECONDS per node, so it is asked for only every ten minutes.
+ *
+ * Host readings (pushed by the host stats agent every ten seconds) are merged in on
+ * every call instead, from one cache read, so they are never as stale as the snapshot.
  */
 final class AdminOverviewService
 {
     public const string CACHE_KEY = 'admin:overview:snapshot';
 
     public const int CACHE_SECONDS = 30;
+
+    public const string DAEMON_VERSION_KEY = 'admin:overview:daemon-version:';
+
+    /** Wings is upgraded rarely; a reachable node's version is asked for at most this often. */
+    public const int DAEMON_VERSION_SECONDS = 600;
 
     private const string LOCK_KEY = 'admin:overview:snapshot:lock';
 
@@ -45,10 +56,38 @@ final class AdminOverviewService
 
     private const int CONNECT_TIMEOUT = 2;
 
+    public function __construct(private readonly HostStatsStore $hostStats) {}
+
     /**
      * @return array<string, mixed>
      */
     public function snapshot(): array
+    {
+        $snapshot = $this->cached();
+        $nodes = is_array($snapshot['nodes'] ?? null) ? $snapshot['nodes'] : [];
+
+        $ids = [];
+        foreach ($nodes as $node) {
+            if (is_array($node) && is_int($node['id'] ?? null)) {
+                $ids[] = $node['id'];
+            }
+        }
+
+        $hosts = $this->hostStats->freshMany($ids);
+        $nodes = array_map(
+            fn (mixed $node): mixed => is_array($node) ? [...$node, 'host' => $hosts[Scalar::int($node['id'] ?? 0)] ?? null] : $node,
+            $nodes,
+        );
+
+        return [...$snapshot, 'nodes' => $nodes];
+    }
+
+    /**
+     * The snapshot without host readings, rebuilt at most every CACHE_SECONDS.
+     *
+     * @return array<string, mixed>
+     */
+    private function cached(): array
     {
         if (Cache::has(self::CACHE_KEY)) {
             return $this->remember();
@@ -95,7 +134,7 @@ final class AdminOverviewService
             ->get()
             ->keyBy('node_id');
 
-        $live = $this->liveUsage($nodes->take(self::MAX_LIVE_NODES)->all());
+        [$live, $versions] = $this->liveUsage($nodes->take(self::MAX_LIVE_NODES)->all());
 
         return [
             'counts' => [
@@ -107,7 +146,7 @@ final class AdminOverviewService
                 'admins' => User::query()->where('root_admin', true)->count(),
                 'eggs' => Egg::query()->count(),
             ],
-            'nodes' => $nodes->map(function (Node $node) use ($allocated, $live): array {
+            'nodes' => $nodes->map(function (Node $node) use ($allocated, $live, $versions): array {
                 $sums = $allocated->get($node->id);
                 $sums = $sums instanceof stdClass ? $sums : new stdClass();
                 $usage = $live[$node->id] ?? null;
@@ -117,6 +156,8 @@ final class AdminOverviewService
                     'name' => $node->name,
                     'maintenance' => (bool) $node->maintenance_mode,
                     'online' => $usage !== null,
+                    // null when the node has not answered GET /api/system within the last ten minutes.
+                    'daemon_version' => $versions[$node->id] ?? null,
                     'servers' => Scalar::int($sums->servers ?? 0),
                     'running' => $usage['running'] ?? null,
                     'limits' => [
@@ -143,40 +184,69 @@ final class AdminOverviewService
     }
 
     /**
-     * One concurrent request per node to Wings for the stats of all of its servers.
+     * One concurrent request per node to Wings for the stats of all of its servers, plus
+     * GET /api/system for each node whose Wings version is not cached.
      *
      * @param  list<Node>|array<int, Node>  $nodes
-     * @return array<int, array{cpu: float, memory: int, disk: int, running: int}>
+     * @return array{0: array<int, array{cpu: float, memory: int, disk: int, running: int}>, 1: array<int, string>}
      */
     private function liveUsage(array $nodes): array
     {
         if ($nodes === []) {
-            return [];
+            return [[], []];
+        }
+
+        $versions = [];
+        $keys = [];
+        foreach ($nodes as $node) {
+            $keys[self::DAEMON_VERSION_KEY.$node->id] = $node->id;
+        }
+        foreach (Cache::many(array_keys($keys)) as $key => $value) {
+            if (is_string($value) && $value !== '') {
+                $versions[$keys[$key]] = $value;
+            }
         }
 
         try {
-            $responses = Http::pool(function (Pool $pool) use ($nodes): array {
+            $responses = Http::pool(function (Pool $pool) use ($nodes, $versions): array {
+                $request = fn (string $as, Node $node) => $pool->as($as)
+                    ->baseUrl($node->getConnectionAddress())
+                    ->withToken($node->getDecryptedKey())
+                    ->acceptJson()
+                    ->timeout(self::TIMEOUT)
+                    ->connectTimeout(self::CONNECT_TIMEOUT)
+                    ->withOptions(['verify' => App::isProduction()]);
+
                 $requests = [];
                 foreach ($nodes as $node) {
-                    $requests[] = $pool->as((string) $node->id)
-                        ->baseUrl($node->getConnectionAddress())
-                        ->withToken($node->getDecryptedKey())
-                        ->acceptJson()
-                        ->timeout(self::TIMEOUT)
-                        ->connectTimeout(self::CONNECT_TIMEOUT)
-                        ->withOptions(['verify' => App::isProduction()])
-                        ->get('/api/servers');
+                    $requests[] = $request('servers:'.$node->id, $node)->get('/api/servers');
+                    if (! isset($versions[$node->id])) {
+                        $requests[] = $request('system:'.$node->id, $node)->get('/api/system');
+                    }
                 }
 
                 return $requests;
             }, 10);
         } catch (Throwable) {
-            return [];
+            return [[], $versions];
         }
 
         $usage = [];
-        foreach ($responses as $id => $response) {
+        foreach ($responses as $key => $response) {
             if (! $response instanceof Response || ! $response->successful()) {
+                continue;
+            }
+
+            [$kind, $id] = explode(':', (string) $key, 2) + [1 => '0'];
+            $id = (int) $id;
+
+            if ($kind === 'system') {
+                $version = $response->json('version');
+                if (is_string($version) && ($version = mb_trim($version)) !== '' && mb_strlen($version) <= 64) {
+                    $versions[$id] = $version;
+                    Cache::put(self::DAEMON_VERSION_KEY.$id, $version, self::DAEMON_VERSION_SECONDS);
+                }
+
                 continue;
             }
 
@@ -197,9 +267,9 @@ final class AdminOverviewService
                 }
             }
 
-            $usage[(int) $id] = $totals;
+            $usage[$id] = $totals;
         }
 
-        return $usage;
+        return [$usage, $versions];
     }
 }

@@ -64,6 +64,8 @@ import {
     type AdminUpdateNodeAllocationData,
     type Options,
 } from '@/api/generated';
+import http from '@/api/http';
+import type { AdminHostStats } from '@/api/admin/overview/queries';
 import { notifyHttpError } from '@/plugins/notifications';
 import type { ExtensionFormValues } from '@/extensions/forms';
 import { __ } from '@/i18n';
@@ -244,12 +246,16 @@ const invalidateAdminNode = async (queryClient: QueryClient, id: number) => {
     ]);
 };
 
+/** The live host reading is the panel's own route, outside the generated client. */
+export const adminNodeHostStatsKey = (id: number) => ['admin', 'nodes', id, 'host-stats'] as const;
+
 const adminNodeScopedKeys = (nodeId: number) => [
     adminNodeDetailKey(nodeId),
     adminNodeAllocationsKey(nodeId),
     adminGetNodeConfigurationQueryKey({ path: { node_id: nodeId } }),
     adminGetNodeSystemInformationQueryKey({ path: { node_id: nodeId } }),
     adminGetNodeUtilizationQueryKey({ path: { node_id: nodeId } }),
+    adminNodeHostStatsKey(nodeId),
 ];
 
 const groupNodesByLocation = (
@@ -385,6 +391,24 @@ export const useAdminNodeSystemInformation = (id: number, options?: AdminNodeSys
 
 export const useAdminNodeUtilization = (id: number, options?: ResourceQueryOverrides) =>
     useQuery(withQueryOverrides(adminNodeUtilizationQueryOptions(id), options));
+
+export type { AdminHostStats };
+
+/** The agent pushes every 10 seconds, so polling faster would only repeat the same reading. */
+const HOST_STATS_REFETCH_MS = 10_000;
+
+/** The node's physical host as last pushed by its host stats agent; `null` without a fresh reading. */
+export const useAdminNodeHostStats = (id: number, options?: ResourceQueryOverrides) =>
+    useQuery({
+        queryKey: adminNodeHostStatsKey(id),
+        queryFn: async ({ signal }) =>
+            // oxlint-disable-next-line no-restricted-properties -- not in the generated client yet; switch after `npm run api:refresh`.
+            (await http.get<{ data: AdminHostStats | null }>(`/api/admin/nodes/${id}/host-stats`, { signal })).data
+                .data,
+        refetchInterval: HOST_STATS_REFETCH_MS,
+        retry: false,
+        enabled: Number.isInteger(id) && id > 0 && options?.enabled !== false,
+    });
 
 export const useAdminNodeServers = (id: number, page: number, options?: ResourceQueryOverrides) =>
     useQuery(withQueryOverrides(adminNodeServersQueryOptions(id, page), options));

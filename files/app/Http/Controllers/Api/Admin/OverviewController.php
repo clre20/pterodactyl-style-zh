@@ -23,11 +23,21 @@ class OverviewController extends AdminApiController
             'name' => 'node-1',
             'maintenance' => false,
             'online' => true,
+            'daemon_version' => '1.11.13',
             'servers' => 6,
             'running' => 4,
             'limits' => ['memory' => 32768, 'memory_overallocate' => 0, 'disk' => 512000, 'disk_overallocate' => 0],
             'allocated' => ['memory' => 16384, 'disk' => 102400, 'cpu' => 600, 'unlimited_cpu' => 0],
             'usage' => ['cpu' => 135.2, 'memory_bytes' => 8589934592, 'disk_bytes' => 21474836480],
+            'host' => [
+                'cpu' => ['model' => 'AMD Ryzen 9 7950X 16-Core Processor', 'average' => 23.4, 'cores' => [12.5, 40.1, 3.0, 38.2]],
+                'memory' => ['used_bytes' => 3221225472, 'total_bytes' => 8589934592],
+                'disk' => ['used_bytes' => 53687091200, 'total_bytes' => 214748364800],
+                'temperature' => 54.0,
+                'load' => [0.42, 0.51, 0.6],
+                'uptime' => 864000,
+                'received_at' => '2026-12-10T00:00:00+00:00',
+            ],
         ]],
         'generated_at' => '2026-12-10T00:00:00+00:00',
     ];
@@ -35,7 +45,7 @@ class OverviewController extends AdminApiController
     /**
      * Return the admin overview snapshot.
      */
-    #[Endpoint('Get admin overview', 'Returns resource counts and a live per-node usage snapshot (cached for 30 seconds).')]
+    #[Endpoint('Get admin overview', 'Returns resource counts and a live per-node usage snapshot (cached for 30 seconds). Each node\'s `host` is its latest host stats agent reading, or null without one from the last minute.')]
     #[ScribeResponse(self::OVERVIEW_EXAMPLE, description: 'Overview returned.')]
     public function __invoke(GetOverviewRequest $request, AdminOverviewService $overview): JsonResponse
     {

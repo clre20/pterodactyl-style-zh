@@ -12,7 +12,7 @@ import { useDebouncedValue } from '@/plugins/useDebouncedValue';
 import { cn } from '@/lib/cn';
 import { __ } from '@/i18n';
 
-type SubjectMode = 'all' | 'node' | 'server';
+export type SubjectMode = 'all' | 'node' | 'server';
 
 const MODES: { value: SubjectMode; label: string; icon: typeof Globe }[] = [
     { value: 'all', label: __('All'), icon: Globe },
@@ -53,10 +53,17 @@ interface Props {
     /** The node or server reported now, so a subject from the URL shows its name before any search. */
     current?: UsageSubject;
     onChange: (value: UsageSubjectFilter) => void;
+    /** Told when All, Node or Server is picked, also before a node or server is chosen. */
+    onModeChange?: (mode: SubjectMode) => void;
+    /** The text before the buttons; 「統計對象」 by default. */
+    label?: string;
+    /** The search box's id, for a second picker on the page (such as in a dialog). */
+    id?: string;
     className?: string;
 }
 
 interface SubjectSearchProps {
+    id: string;
     kind: 'node' | 'server';
     selected: number | undefined;
     current?: UsageSubject;
@@ -64,7 +71,7 @@ interface SubjectSearchProps {
 }
 
 /** A combobox over live and deleted nodes or servers, searched on the panel as the admin types. */
-function SubjectSearch({ kind, selected, current, onPick }: SubjectSearchProps) {
+function SubjectSearch({ id, kind, selected, current, onPick }: SubjectSearchProps) {
     const [search, setSearch] = useState('');
     const debounced = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS);
     const subjects = useAdminUsageSubjects(kind === 'node' ? 'nodes' : 'servers', debounced);
@@ -83,7 +90,7 @@ function SubjectSearch({ kind, selected, current, onPick }: SubjectSearchProps) 
 
     return (
         <Select
-            id='usage-subject'
+            id={id}
             placeholder={kind === 'node' ? __('Choose a node…') : __('Search servers by name, UUID or ID…')}
             emptyMessage={emptyMessage}
             options={options}
@@ -103,12 +110,22 @@ const modeOf = ({ node, server }: UsageSubjectFilter, pending: SubjectMode | nul
 };
 
 /** 「統計對象」: every server, one node, or one server (deleted ones included, found by name, UUID or id). */
-export default function UsageSubjectPicker({ value, current, onChange, className }: Props) {
+export default function UsageSubjectPicker({
+    value,
+    current,
+    onChange,
+    onModeChange,
+    label = __('Statistics for'),
+    id = 'usage-subject',
+    className,
+}: Props) {
     // A mode picked before its node or server is chosen; the filter decides once there is one.
     const [pending, setPending] = useState<SubjectMode | null>(null);
     const mode = modeOf(value, pending);
 
     const pick = (next: SubjectMode) => {
+        onModeChange?.(next);
+
         if (next === 'all') {
             setPending(null);
             onChange({});
@@ -127,10 +144,10 @@ export default function UsageSubjectPicker({ value, current, onChange, className
 
     return (
         <div className={cn('flex w-full flex-wrap items-center gap-2 sm:w-auto', className)}>
-            <span className='text-sm text-muted-foreground'>{__('Statistics for')}</span>
+            <span className='text-sm text-muted-foreground'>{label}</span>
             <div
                 role='group'
-                aria-label={__('Statistics for')}
+                aria-label={label}
                 className='flex shrink-0 items-center gap-0.5 rounded-md border border-border bg-card p-0.5'
             >
                 <SlidingIndicator selector="[aria-pressed='true']" className='bg-primary/20' />
@@ -151,6 +168,7 @@ export default function UsageSubjectPicker({ value, current, onChange, className
                 <div data-motion='reveal' className='w-full min-w-0 sm:w-72'>
                     <SubjectSearch
                         key={mode}
+                        id={id}
                         kind={mode}
                         selected={mode === 'node' ? value.node : value.server}
                         current={current}
