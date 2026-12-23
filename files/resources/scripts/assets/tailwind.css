@@ -8,6 +8,8 @@
 @import './motion-state.css';
 /* Hover, press, focus and sliding-indicator motion; after glass.css for the same reason. */
 @import './motion-interaction.css';
+/* The server console: meter-style numbers and usage ratio lines. */
+@import './console.css';
 /* Egg server icons (Font Awesome Free webfonts) and the admin overview. */
 @import './overview-icons.css';
 @source '../**/*.{ts,tsx}';

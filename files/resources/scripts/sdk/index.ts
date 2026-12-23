@@ -56,6 +56,7 @@ export { default as Watermark, type WatermarkProps, type WatermarkTone } from '@
 export { default as WatermarkCard, type WatermarkCardProps } from '@/components/elements/WatermarkCard';
 export { default as StatTile, type StatTileProps, type StatTileTone } from '@/components/elements/StatTile';
 export { default as CountUp, type CountUpProps } from '@/components/elements/CountUp';
+export { default as RollingNumber, type RollingNumberProps } from '@/components/elements/RollingNumber';
 export { useCountUp, useCountUpText, type CountUpOptions } from '@/lib/motion';
 export { default as PageFooter, type PageFooterProps } from '@/components/elements/PageFooter';
 export { default as Badge, type BadgeProps, type BadgeSize, type BadgeVariant } from '@/components/elements/Badge';
@@ -177,7 +178,11 @@ export {
     type ErrorArtName,
     type IllustratedScreenProps,
 } from '@/components/client-tools/IllustratedScreen';
-export { default as ConsoleToolbar } from '@/components/client-tools/console/ConsoleToolbar';
+export {
+    default as ConsoleToolbar,
+    ConsoleFilteredOutput,
+    ConsoleQuickCommands,
+} from '@/components/client-tools/console/ConsoleToolbar';
 export { default as FileConflictDialog } from '@/components/server/files/FileConflictDialog';
 export {
     applyProperties,

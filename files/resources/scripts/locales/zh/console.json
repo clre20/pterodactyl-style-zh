@@ -1,6 +1,13 @@
 {
+    "Chat": "聊天",
+    "Console output": "主控台輸出",
+    "Copy address": "複製連線位址",
+    "Errors": "錯誤",
     "Limit {{value}}": "上限 {{value}}",
+    "No lines of this kind yet.": "目前還沒有這類紀錄。",
+    "Players online": "線上玩家",
     "Total {{value}}": "共 {{value}}",
     "Unlimited": "無上限",
-    "Used {{value}}": "已用 {{value}}"
+    "Used {{value}}": "已用 {{value}}",
+    "Warnings": "警告"
 }

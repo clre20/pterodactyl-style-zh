@@ -143,7 +143,7 @@ describe('server.stats', () => {
         const header = within(screen.getByTestId('header'));
 
         expect(header.getByText('42.5%')).toBeVisible();
-        expect(screen.getAllByText('Used 512 MiB')).toHaveLength(2);
+        expect(screen.getAllByText('512 MiB')).toHaveLength(2);
         expect(header.getByText('1h 2m 3s')).toBeVisible();
         expect(header.getByText('Limit 100%')).toBeVisible();
     });

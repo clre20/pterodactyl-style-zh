@@ -144,3 +144,51 @@ export function highlightLine(line: string): string {
 
     return line.includes('\r') ? line.split('\r').map(colourSegment).join('\r') : colourSegment(line);
 }
+
+/** Which output the console shows: everything, or only one kind of line. */
+export type ConsoleFilter = 'all' | 'warning' | 'error' | 'chat';
+
+let filter: ConsoleFilter = 'all';
+
+export const consoleFilter = {
+    get: (): ConsoleFilter => filter,
+    set(next: ConsoleFilter) {
+        if (next !== filter) {
+            filter = next;
+            notify();
+        }
+    },
+};
+
+export type ConsoleLineKind = 'info' | 'warning' | 'error' | 'trace' | 'chat';
+
+// A Minecraft chat line: "<name> message", after the log prefix and an optional "[Not Secure]" tag.
+const CHAT = /(?:^|\]: )(?:\[[^\]]+\] )?<[\w.§-]{1,32}> /;
+// Stack frames and the lines Python and Java print after an error.
+const TRACE = /^\s+\S|^Caused by: |^Traceback \(|^\w+(?:\.\w+)*(?:Error|Exception)(?::|$)/;
+
+/**
+ * The kind of each line, for filtering and counting. The stack trace printed after an error belongs to
+ * it, so one failure counts once. Chat lines are looked for only where `chat` is set (Minecraft).
+ */
+export function classifyLines(lines: readonly string[], chat: boolean): ConsoleLineKind[] {
+    let previous: ConsoleLineKind = 'info';
+
+    return lines.map((line) => {
+        let kind: ConsoleLineKind = 'info';
+
+        if ((previous === 'error' || previous === 'trace') && TRACE.test(line)) {
+            kind = 'trace';
+        } else if (ERROR.test(line)) {
+            kind = 'error';
+        } else if (WARNING.test(line)) {
+            kind = 'warning';
+        } else if (chat && CHAT.test(line)) {
+            kind = 'chat';
+        }
+
+        previous = kind;
+
+        return kind;
+    });
+}

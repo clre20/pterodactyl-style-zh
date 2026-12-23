@@ -1,4 +1,14 @@
-import { __, Alert, ServerContentBlock, ServerEggIcon, StatusPill, useChangeFlash, type StatusPillPreset } from '@/sdk';
+import { Copy } from 'lucide-react';
+import {
+    __,
+    Alert,
+    CopyOnClick,
+    ServerContentBlock,
+    ServerEggIcon,
+    StatusPill,
+    useChangeFlash,
+    type StatusPillPreset,
+} from '@/sdk';
 import { Slot, View, type ServerConsoleModel, type ViewProps } from '@/sdk/theme';
 
 const notices = {
@@ -12,6 +22,29 @@ function pillStatus({ notice, state }: ServerConsoleModel): StatusPillPreset | n
     return notice ?? state;
 }
 
+/** The address players or clients connect to, copied with a click. */
+function AddressChip({ address }: { address: string }) {
+    return (
+        <CopyOnClick text={address}>
+            <button
+                type='button'
+                title={__('Copy address')}
+                className='group inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-card/70 py-1.5 pr-1.5 pl-3 font-mono text-sm text-foreground transition-colors hover:border-primary/50'
+            >
+                <span className='truncate'>{address}</span>
+                <span className='inline-flex shrink-0 items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 font-sans text-xs text-muted-foreground transition-colors group-hover:bg-primary/20 group-hover:text-foreground'>
+                    <Copy aria-hidden className='size-3.5' />
+                    {__('Copy')}
+                </span>
+            </button>
+        </CopyOnClick>
+    );
+}
+
+/**
+ * The terminal fills the left; the power buttons and the live usage sit in a column on its right,
+ * and above the terminal on narrow screens. On wide screens the terminal stretches to the column's height.
+ */
 export default function ConsolePage({ model, active, className }: ViewProps<'page.server.console'>) {
     const status = pillStatus(model);
     // Coming up or going down flashes the header once (assets/motion-state.css).
@@ -43,13 +76,17 @@ export default function ConsolePage({ model, active, className }: ViewProps<'pag
                         <p className='mt-1 line-clamp-2 text-sm text-muted-foreground'>{model.description}</p>
                     )}
                 </div>
-                <View name='server.power' className='w-full shrink-0 sm:w-auto' />
+                {model.address && <AddressChip address={model.address} />}
             </div>
-            <View name='server.stats' className='mb-4' />
-            <div className='mb-4 flex h-[28rem] sm:h-[34rem]'>
-                <View name='server.terminal' />
+            <div className='mb-4 grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]'>
+                <div className='flex h-[30rem] min-w-0 sm:h-[36rem] lg:h-auto lg:min-h-[44rem]'>
+                    <View name='server.terminal' />
+                </div>
+                <aside className='order-first flex min-w-0 flex-col gap-3 lg:order-none'>
+                    <View name='server.power' />
+                    <View name='server.stats' />
+                </aside>
             </div>
-            <View name='server.graphs' />
             <Slot name='server.console.after' data={model.server} />
             {model.features.map((name) => (
                 <View key={name} name={name} />

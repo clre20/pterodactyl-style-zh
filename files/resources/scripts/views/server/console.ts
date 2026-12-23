@@ -6,6 +6,8 @@ import type { PowerAction } from '@/components/server/console/types';
 import { createSampleTerminal, useServerTerminal } from '@/components/server/console/useServerTerminal';
 import { SocketRequest } from '@/components/server/events';
 import { ip, mbToBytes } from '@/lib/formatters';
+import { isMinecraftServer } from '@/lib/minecraft';
+import { useMinecraftStatus } from '@/api/server/minecraft/queries';
 import { usePermissions } from '@/plugins/usePermissions';
 import {
     useServerGraphs,
@@ -32,6 +34,8 @@ export interface ServerConsoleModel {
     readonly notice: 'maintenance' | 'installing' | 'transferring' | null;
     /** The server as the API returns it, which the console slots receive. */
     readonly server: Server;
+    /** The primary allocation as "host:port", for copying from the header. */
+    readonly address: string | null;
     /** The prompt views of the features the server's egg enables; each opens itself when the output asks. */
     readonly features: readonly ServerFeatureView[];
 }
@@ -108,6 +112,15 @@ export interface ServerStatsModel {
     readonly disk: ServerStatMetric;
     /** Bytes received and sent since the server started. */
     readonly network: { readonly rx: number; readonly tx: number };
+    /** The recent samples, so each reading can show its own chart beside the number. */
+    readonly graphs: ServerGraphsModel;
+    /**
+     * A last line for the details: players online for a Minecraft server it can reach, otherwise
+     * the server's image.
+     */
+    readonly detail:
+        | { readonly kind: 'players'; readonly online: number; readonly max: number }
+        | { readonly kind: 'image'; readonly image: string };
 }
 
 /** Rolling samples any chart can draw; `t` is a performance.now() timestamp, newest last. */
@@ -161,6 +174,7 @@ function useServerConsoleModel(): ServerConsoleModel {
             state,
             notice: consoleNotice(server),
             server,
+            address: primaryAddress(server),
             features: featureViews(server.attributes.egg_features ?? []),
         }),
         [server, state]
@@ -202,10 +216,20 @@ function primaryAddress({ attributes }: Server): string | null {
     return allocation ? `${allocation.ip_alias || ip(allocation.ip)}:${allocation.port}` : null;
 }
 
+function serverImage({ attributes }: Server): string {
+    // "ghcr.io/parkervcp/yolks:nodejs_20" reads as "nodejs_20".
+    const image = attributes.docker_image ?? '';
+
+    return image.split('/').pop()?.split(':').pop() || image;
+}
+
 function useServerStatsModel(): ServerStatsModel {
     const server = useLoadedServer();
     const state = useServerStatus();
     const stats = useServerStats();
+    const graphs = useServerGraphsModel();
+    const minecraft = isMinecraftServer(server.attributes);
+    const players = useMinecraftStatus(server.attributes.uuid, minecraft && state === 'running').data;
 
     return useMemo(() => {
         const { limits } = server.attributes;
@@ -218,8 +242,13 @@ function useServerStatsModel(): ServerStatsModel {
             memory: metric(stats.memory, mbToBytes(limits.memory)),
             disk: metric(stats.disk, mbToBytes(limits.disk)),
             network: { rx: stats.rx, tx: stats.tx },
+            graphs,
+            detail:
+                minecraft && players?.reachable
+                    ? { kind: 'players', online: players.players.online, max: players.players.max }
+                    : { kind: 'image', image: serverImage(server) },
         };
-    }, [server, state, stats]);
+    }, [server, state, stats, graphs, minecraft, players]);
 }
 
 function useServerGraphsModel(): ServerGraphsModel {
@@ -298,17 +327,6 @@ const powerFixture = (state: ServerRunState | null, options: Partial<ServerPower
 
 const GiB = 1024 ** 3;
 
-const statsFixture = (state: ServerRunState | null, options: Partial<ServerStatsModel> = {}): ServerStatsModel => ({
-    state,
-    address: '203.0.113.10:25565',
-    uptime: state === 'running' ? 93_784_000 : 0,
-    cpu: metric(state === 'running' ? 37.52 : 0, 100),
-    memory: metric(state === 'running' ? 1.4 * GiB : 0, 2 * GiB),
-    disk: metric(3.2 * GiB, 10 * GiB),
-    network: state === 'running' ? { rx: 48_234_112, tx: 9_812_004 } : { rx: 0, tx: 0 },
-    ...options,
-});
-
 /** Samples a second apart ending now, so a fixture's graphs sit where live ones would. */
 function graphsFixture(live: boolean): ServerGraphsModel {
     const now = performance.now();
@@ -329,6 +347,19 @@ function graphsFixture(live: boolean): ServerGraphsModel {
     };
 }
 
+const statsFixture = (state: ServerRunState | null, options: Partial<ServerStatsModel> = {}): ServerStatsModel => ({
+    state,
+    address: '203.0.113.10:25565',
+    uptime: state === 'running' ? 93_784_000 : 0,
+    cpu: metric(state === 'running' ? 37.52 : 0, 100),
+    memory: metric(state === 'running' ? 1.4 * GiB : 0, 2 * GiB),
+    disk: metric(3.2 * GiB, 10 * GiB),
+    network: state === 'running' ? { rx: 48_234_112, tx: 9_812_004 } : { rx: 0, tx: 0 },
+    graphs: graphsFixture(state === 'running'),
+    detail: { kind: 'players', online: 3, max: 20 },
+    ...options,
+});
+
 implementViews({
     'page.server.console': {
         use: useServerConsoleModel,
@@ -340,6 +371,7 @@ implementViews({
                 state: 'running',
                 notice: null,
                 server: fixtureServer(),
+                address: '203.0.113.10:25565',
                 features: [],
             }),
             installing: () => ({
@@ -348,6 +380,7 @@ implementViews({
                 state: 'offline',
                 notice: 'installing',
                 server: fixtureServer('installing'),
+                address: '203.0.113.10:25565',
                 features: [],
             }),
             maintenance: () => ({
@@ -356,6 +389,7 @@ implementViews({
                 state: null,
                 notice: 'maintenance',
                 server: fixtureServer(),
+                address: '203.0.113.10:25565',
                 features: [],
             }),
         },
@@ -401,6 +435,7 @@ implementViews({
             unlimited: () =>
                 statsFixture('running', {
                     address: null,
+                    detail: { kind: 'image', image: 'nodejs_20' },
                     cpu: metric(137.5, 0),
                     memory: metric(3 * GiB, 0),
                     disk: metric(12 * GiB, 0),

@@ -1,0 +1,64 @@
+/*
+ * The server console: meter-style numbers and usage ratio lines.
+ */
+
+/* A changed digit of a RollingNumber: two stacked glyphs in a one-line window. Rising values
+   roll up (the old digit leaves upwards), falling values roll down. */
+[data-ui='rolling-digit'] {
+    display: inline-block;
+    height: 1.2em;
+    overflow: hidden;
+    vertical-align: bottom;
+    line-height: 1.2em;
+}
+
+[data-ui='rolling-digit'] > span {
+    display: block;
+    height: 1.2em;
+    line-height: 1.2em;
+}
+
+[data-ui='rolling-digit'][data-direction='up'] > span {
+    animation: console-roll-up 140ms var(--ease-out) forwards;
+}
+
+[data-ui='rolling-digit'][data-direction='down'] > span {
+    transform: translateY(-100%);
+    animation: console-roll-down 140ms var(--ease-out) forwards;
+}
+
+@keyframes console-roll-up {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(-100%);
+    }
+}
+
+@keyframes console-roll-down {
+    from {
+        transform: translateY(-100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+/* A usage ratio line: glides to each new reading. */
+[data-ui='usage-ratio'] > i {
+    transition:
+        width var(--motion-slow) var(--ease-out),
+        background-color var(--motion-base) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-ui='rolling-digit'] > span {
+        animation: none !important;
+        transform: none !important;
+    }
+
+    [data-ui='usage-ratio'] > i {
+        transition: none;
+    }
+}
