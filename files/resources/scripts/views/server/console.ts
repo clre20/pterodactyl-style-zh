@@ -114,13 +114,12 @@ export interface ServerStatsModel {
     readonly network: { readonly rx: number; readonly tx: number };
     /** The recent samples, so each reading can show its own chart beside the number. */
     readonly graphs: ServerGraphsModel;
-    /**
-     * A last line for the details: players online for a Minecraft server it can reach, otherwise
-     * the server's image.
-     */
-    readonly detail:
-        | { readonly kind: 'players'; readonly online: number; readonly max: number }
-        | { readonly kind: 'image'; readonly image: string };
+    /** The short server ID, as in the panel's URLs. */
+    readonly identifier: string;
+    /** The name of the node the server runs on. */
+    readonly node: string;
+    /** Players online, for a Minecraft server it can reach; otherwise null. */
+    readonly players: { readonly online: number; readonly max: number } | null;
 }
 
 /** Rolling samples any chart can draw; `t` is a performance.now() timestamp, newest last. */
@@ -216,13 +215,6 @@ function primaryAddress({ attributes }: Server): string | null {
     return allocation ? `${allocation.ip_alias || ip(allocation.ip)}:${allocation.port}` : null;
 }
 
-function serverImage({ attributes }: Server): string {
-    // "ghcr.io/parkervcp/yolks:nodejs_20" reads as "nodejs_20".
-    const image = attributes.docker_image ?? '';
-
-    return image.split('/').pop()?.split(':').pop() || image;
-}
-
 function useServerStatsModel(): ServerStatsModel {
     const server = useLoadedServer();
     const state = useServerStatus();
@@ -243,10 +235,10 @@ function useServerStatsModel(): ServerStatsModel {
             disk: metric(stats.disk, mbToBytes(limits.disk)),
             network: { rx: stats.rx, tx: stats.tx },
             graphs,
-            detail:
-                minecraft && players?.reachable
-                    ? { kind: 'players', online: players.players.online, max: players.players.max }
-                    : { kind: 'image', image: serverImage(server) },
+            identifier: server.attributes.identifier,
+            node: server.attributes.node,
+            players:
+                minecraft && players?.reachable ? { online: players.players.online, max: players.players.max } : null,
         };
     }, [server, state, stats, graphs, minecraft, players]);
 }
@@ -356,7 +348,9 @@ const statsFixture = (state: ServerRunState | null, options: Partial<ServerStats
     disk: metric(3.2 * GiB, 10 * GiB),
     network: state === 'running' ? { rx: 48_234_112, tx: 9_812_004 } : { rx: 0, tx: 0 },
     graphs: graphsFixture(state === 'running'),
-    detail: { kind: 'players', online: 3, max: 20 },
+    identifier: 'a1b2c3d4',
+    node: 'TW-NODE-01',
+    players: { online: 3, max: 20 },
     ...options,
 });
 
@@ -435,7 +429,7 @@ implementViews({
             unlimited: () =>
                 statsFixture('running', {
                     address: null,
-                    detail: { kind: 'image', image: 'nodejs_20' },
+                    players: null,
                     cpu: metric(137.5, 0),
                     memory: metric(3 * GiB, 0),
                     disk: metric(12 * GiB, 0),

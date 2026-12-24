@@ -1,5 +1,20 @@
 import type React from 'react';
-import { Cpu, HardDrive, MemoryStick, Wifi, type LucideIcon } from 'lucide-react';
+import {
+    CloudDownload,
+    CloudUpload,
+    Cpu,
+    Globe,
+    HardDrive,
+    Hash,
+    Info,
+    MemoryStick,
+    Power,
+    Radio,
+    Server,
+    Users,
+    Wifi,
+    type LucideIcon,
+} from 'lucide-react';
 import {
     __,
     AreaChart,
@@ -28,6 +43,8 @@ const NETWORK_SERIES: ChartSeries[] = [
     { dataKey: 'rx', color: 'var(--chart-2)' },
 ];
 const CHART_HEIGHT = 72;
+// The charts only show; nothing in them reacts to a press, so it should not take focus either.
+const chartBox = 'pointer-events-none mt-2 select-none';
 
 const isOffline = (state: ServerRunState | null) => state === 'offline' || state === null;
 
@@ -52,18 +69,6 @@ const runStateLabels = {
     offline: () => __('Offline'),
 } satisfies Record<ServerRunState, () => string>;
 
-function Uptime({ state, uptime }: { state: ServerRunState | null; uptime: number }) {
-    if (state === null) {
-        return __('Offline');
-    }
-
-    if (uptime > 0) {
-        return <UptimeDuration seconds={uptime / 1000} />;
-    }
-
-    return runStateLabels[state]();
-}
-
 interface SizeFormat {
     readonly format: (value: number) => string;
     readonly unit: string;
@@ -82,10 +87,10 @@ function sizeFormat(bytes: number): SizeFormat {
     return { format: (value) => String(Math.round(value / KiB)), unit: 'KiB' };
 }
 
-/** A transfer rate: two decimals once it reaches MiB/s, so small changes still show. */
+/** A transfer rate: one decimal once it reaches MiB/s. */
 function rateFormat(bytes: number): SizeFormat {
     if (bytes >= MiB) {
-        return { format: (value) => (value / MiB).toFixed(2), unit: 'MiB' };
+        return { format: (value) => (value / MiB).toFixed(1), unit: 'MiB' };
     }
 
     if (bytes >= KiB) {
@@ -93,6 +98,13 @@ function rateFormat(bytes: number): SizeFormat {
     }
 
     return { format: (value) => String(Math.round(value)), unit: 'B' };
+}
+
+/** A chart scale label in the same units and decimals as the readings. */
+function rateTick(bytes: number): string {
+    const { format, unit } = rateFormat(bytes);
+
+    return `${format(bytes)} ${unit}/s`;
 }
 
 /** Bytes per second between the last two samples. */
@@ -191,7 +203,7 @@ function CpuCard({ model }: { model: StatsModel }) {
                     color='bg-primary'
                 />
             )}
-            <div className='mt-2'>
+            <div className={chartBox}>
                 <AreaChart
                     data={graphs.cpu.points}
                     series={CPU_SERIES}
@@ -229,7 +241,7 @@ function MemoryCard({ model }: { model: StatsModel }) {
                     color='bg-accent'
                 />
             )}
-            <div className='mt-2'>
+            <div className={chartBox}>
                 <AreaChart
                     data={graphs.memory.points}
                     series={MEMORY_SERIES}
@@ -263,11 +275,11 @@ function NetworkCard({ model }: { model: StatsModel }) {
             aside={
                 <span className='inline-flex gap-3'>
                     <span className='inline-flex items-center gap-1'>
-                        <i className='size-2 rounded-xs bg-chart-2' />
+                        <CloudDownload aria-hidden className='size-3.5 text-chart-2' />
                         {__('Inbound')}
                     </span>
                     <span className='inline-flex items-center gap-1'>
-                        <i className='size-2 rounded-xs bg-chart-1' />
+                        <CloudUpload aria-hidden className='size-3.5 text-chart-1' />
                         {__('Outbound')}
                     </span>
                 </span>
@@ -278,23 +290,19 @@ function NetworkCard({ model }: { model: StatsModel }) {
             ) : (
                 // Inbound and outbound side by side at the same size; they wrap only when the card is narrow.
                 <div className='mt-0.5 flex flex-wrap gap-x-4 text-lg leading-tight font-bold text-foreground sm:text-xl'>
-                    <span className='inline-flex items-baseline gap-1'>
-                        <span className='text-chart-2' aria-hidden>
-                            ↓
-                        </span>
+                    <span className='inline-flex items-center gap-1.5'>
+                        <CloudDownload aria-hidden className='size-5 shrink-0 text-chart-2' />
                         <span className='sr-only'>{__('Inbound')}</span>
                         <RollingNumber value={inbound} format={inSize.format} unit={`${inSize.unit}/s`} />
                     </span>
-                    <span className='inline-flex items-baseline gap-1'>
-                        <span className='text-chart-1' aria-hidden>
-                            ↑
-                        </span>
+                    <span className='inline-flex items-center gap-1.5'>
+                        <CloudUpload aria-hidden className='size-5 shrink-0 text-chart-1' />
                         <span className='sr-only'>{__('Outbound')}</span>
                         <RollingNumber value={outbound} format={outSize.format} unit={`${outSize.unit}/s`} />
                     </span>
                 </div>
             )}
-            <div className='mt-2'>
+            <div className={chartBox}>
                 {/* No fixed maximum: the scale follows the traffic and the lines glide as it changes. */}
                 <AreaChart
                     data={graphs.network.points}
@@ -302,7 +310,7 @@ function NetworkCard({ model }: { model: StatsModel }) {
                     label={__('Network')}
                     live={graphs.live}
                     windowMs={graphs.windowMs}
-                    tickFormatter={(value) => `${bytesToString(value)}/s`}
+                    tickFormatter={rateTick}
                     height={CHART_HEIGHT}
                 />
             </div>
@@ -310,17 +318,8 @@ function NetworkCard({ model }: { model: StatsModel }) {
     );
 }
 
-function Detail({ label, children }: { label: string; children: React.ReactNode }) {
-    return (
-        <>
-            <dt className='text-muted-foreground'>{label}</dt>
-            <dd className='min-w-0 truncate text-right text-foreground'>{children}</dd>
-        </>
-    );
-}
-
 function DiskCard({ model }: { model: StatsModel }) {
-    const { disk, detail } = model;
+    const { disk } = model;
     const size = sizeFormat(disk.value);
 
     return (
@@ -336,36 +335,77 @@ function DiskCard({ model }: { model: StatsModel }) {
             {disk.limit > 0 && (
                 <Ratio percent={(disk.value / disk.limit) * 100} alarm={disk.alarm} color='bg-chart-1' />
             )}
-            <dl className='mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs'>
-                <Detail label={__('Uptime')}>
-                    <span
-                        className={cn(
-                            model.state === 'offline' || model.state === null ? 'text-destructive' : undefined,
-                            (model.state === 'starting' || model.state === 'stopping') && 'text-warning'
-                        )}
-                    >
-                        <Uptime state={model.state} uptime={model.uptime} />
-                    </span>
-                </Detail>
-                {detail.kind === 'players' ? (
-                    <Detail label={__('Players online')}>
-                        {detail.online} / {detail.max}
-                    </Detail>
-                ) : (
-                    detail.image && (
-                        <Detail label={__('Image')}>
-                            <span className='font-mono'>{detail.image}</span>
-                        </Detail>
-                    )
-                )}
-            </dl>
         </MetricCard>
+    );
+}
+
+const stateText = {
+    running: 'text-success',
+    starting: 'text-warning',
+    stopping: 'text-warning',
+    offline: 'text-destructive',
+} satisfies Record<ServerRunState, string>;
+
+/** One line of the information card: an icon and the value, named for screen readers and on hover. */
+function InfoRow({
+    icon: Icon,
+    label,
+    iconClass = 'text-primary',
+    children,
+}: {
+    icon: LucideIcon;
+    label: string;
+    iconClass?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <li className='flex min-w-0 items-center gap-2.5' title={label}>
+            <Icon aria-hidden className={cn('size-4 shrink-0', iconClass)} />
+            <span className='sr-only'>{label}: </span>
+            <span className='min-w-0 truncate'>{children}</span>
+        </li>
+    );
+}
+
+function InfoCard({ model }: { model: StatsModel }) {
+    const state = model.state ?? 'offline';
+
+    return (
+        <div className={cn(card, 'col-span-2 lg:col-span-1')}>
+            <Watermark icon={Info} tone='primary' faint />
+            <div className='relative text-xs text-muted-foreground'>{__('Information')}</div>
+            <ul className='relative mt-2 grid gap-2 text-sm text-foreground sm:grid-cols-2 lg:grid-cols-1'>
+                <InfoRow icon={Radio} label={__('Status')} iconClass={stateText[state]}>
+                    {runStateLabels[state]()}
+                </InfoRow>
+                <InfoRow icon={Power} label={__('Uptime')}>
+                    {model.uptime > 0 ? <UptimeDuration seconds={model.uptime / 1000} /> : '-'}
+                </InfoRow>
+                {model.address && (
+                    <InfoRow icon={Globe} label={__('Address')}>
+                        <span className='font-mono'>{model.address}</span>
+                    </InfoRow>
+                )}
+                <InfoRow icon={Hash} label={__('Server ID')}>
+                    <span className='font-mono'>{model.identifier}</span>
+                </InfoRow>
+                <InfoRow icon={Server} label={__('Node')}>
+                    {model.node}
+                </InfoRow>
+                {model.players && (
+                    <InfoRow icon={Users} label={__('Players online')}>
+                        {model.players.online} / {model.players.max}
+                    </InfoRow>
+                )}
+            </ul>
+        </div>
     );
 }
 
 /**
  * The console's side column: CPU, memory, network and disk, each with its reading counting to the
- * newest value, its share of the limit and its recent chart. Two columns on narrow screens.
+ * newest value, its share of the limit and its recent chart, then the server's details. Two
+ * columns on narrow screens.
  */
 export default function Stats({ model, className }: ViewProps<'server.stats'>) {
     return (
@@ -374,6 +414,7 @@ export default function Stats({ model, className }: ViewProps<'server.stats'>) {
             <MemoryCard model={model} />
             <NetworkCard model={model} />
             <DiskCard model={model} />
+            <InfoCard model={model} />
         </div>
     );
 }

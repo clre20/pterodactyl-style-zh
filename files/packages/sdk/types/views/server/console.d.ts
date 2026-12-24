@@ -98,18 +98,15 @@ export interface ServerStatsModel {
     };
     /** The recent samples, so each reading can show its own chart beside the number. */
     readonly graphs: ServerGraphsModel;
-    /**
-     * A last line for the details: players online for a Minecraft server it can reach, otherwise
-     * the server's image.
-     */
-    readonly detail: {
-        readonly kind: 'players';
+    /** The short server ID, as in the panel's URLs. */
+    readonly identifier: string;
+    /** The name of the node the server runs on. */
+    readonly node: string;
+    /** Players online, for a Minecraft server it can reach; otherwise null. */
+    readonly players: {
         readonly online: number;
         readonly max: number;
-    } | {
-        readonly kind: 'image';
-        readonly image: string;
-    };
+    } | null;
 }
 /** Rolling samples any chart can draw; `t` is a performance.now() timestamp, newest last. */
 export interface ServerGraphsModel {
