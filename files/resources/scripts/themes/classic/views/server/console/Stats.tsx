@@ -403,18 +403,18 @@ function InfoCard({ model }: { model: StatsModel }) {
 }
 
 /**
- * The console's side column: CPU, memory, network and disk, each with its reading counting to the
- * newest value, its share of the limit and its recent chart, then the server's details. Two
+ * The console's side column: the server's details, then CPU, memory, network and disk, each with
+ * its reading counting to the newest value, its share of the limit and its recent chart. Two
  * columns on narrow screens.
  */
 export default function Stats({ model, className }: ViewProps<'server.stats'>) {
     return (
         <div data-motion='stagger' className={cn('grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-1', className)}>
+            <InfoCard model={model} />
             <CpuCard model={model} />
             <MemoryCard model={model} />
             <NetworkCard model={model} />
             <DiskCard model={model} />
-            <InfoCard model={model} />
         </div>
     );
 }
