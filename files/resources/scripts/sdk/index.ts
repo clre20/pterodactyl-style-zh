@@ -189,6 +189,7 @@ export {
     isValidPlayerName,
     minecraftPropertyGroups,
     parseProperties,
+    propertyFormGroups,
     type MinecraftProperties,
     type MinecraftPropertyField,
     type MinecraftPropertyGroup,

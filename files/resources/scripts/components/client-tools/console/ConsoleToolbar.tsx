@@ -13,6 +13,7 @@ import { Download, Eraser, History, Palette, Plus, Search, X } from 'lucide-reac
 import { useCurrentServerIdentifier } from '@/api/server/queries';
 import { __ } from '@/i18n';
 import { cn } from '@/lib/cn';
+import { motionAllowed } from '@/lib/motion';
 import { isMinecraftServer } from '@/lib/minecraft';
 import { isObject, isString } from '@/lib/objects';
 import type { ServerConsoleCommand } from '@/views/server/console';
@@ -105,7 +106,11 @@ function useDismiss(open: boolean, close: () => void) {
 
             // Focus inside the panel is lost when it unmounts; hand it back to the trigger.
             queueMicrotask(() => {
-                if (focusedInside && (!document.activeElement || document.activeElement === document.body)) {
+                const active = document.activeElement;
+                // The panel stays on screen while it animates closed, so focus may still sit in it.
+                const stranded = !active || active === document.body || active.closest('[data-ui="console-popover"]');
+
+                if (focusedInside && stranded) {
                     focusTrigger(wrapper);
                 }
             });
@@ -132,13 +137,29 @@ function Popover({
     above?: boolean;
 }) {
     const ref = useDismiss(open, onClose);
+    // Kept on screen after closing until its closing animation ends.
+    const [present, setPresent] = useState(open);
+
+    if (open && !present) {
+        setPresent(true);
+    } else if (!open && present && !motionAllowed()) {
+        setPresent(false);
+    }
 
     return (
         <div ref={ref} className='relative'>
             {trigger}
-            {open && (
+            {present && (
                 <div
                     data-ui='console-popover'
+                    data-state={open ? 'open' : 'closed'}
+                    data-side={above ? 'top' : 'bottom'}
+                    inert={!open}
+                    onAnimationEnd={(event) => {
+                        if (!open && event.target === event.currentTarget) {
+                            setPresent(false);
+                        }
+                    }}
                     className={cn(
                         'absolute z-50 rounded-md border border-border bg-popover p-2 text-popover-foreground shadow-xl backdrop-blur-xl',
                         above ? 'bottom-full left-0 mb-1' : 'right-0 mt-1',

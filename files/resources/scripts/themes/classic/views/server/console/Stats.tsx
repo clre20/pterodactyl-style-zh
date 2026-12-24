@@ -276,18 +276,23 @@ function NetworkCard({ model }: { model: StatsModel }) {
             {offline ? (
                 <div className={cn(bigNumber, 'text-foreground')}>{__('Offline')}</div>
             ) : (
-                <>
-                    <div className={cn(bigNumber, 'text-foreground')}>
-                        <RollingNumber value={inbound} format={inSize.format} unit={`${inSize.unit}/s ↓`} />
-                    </div>
-                    <div className='text-sm font-semibold text-foreground'>
-                        <RollingNumber
-                            value={outbound}
-                            format={(value) => `↑ ${outSize.format(value)}`}
-                            unit={`${outSize.unit}/s`}
-                        />
-                    </div>
-                </>
+                // Inbound and outbound side by side at the same size; they wrap only when the card is narrow.
+                <div className='mt-0.5 flex flex-wrap gap-x-4 text-lg leading-tight font-bold text-foreground sm:text-xl'>
+                    <span className='inline-flex items-baseline gap-1'>
+                        <span className='text-chart-2' aria-hidden>
+                            ↓
+                        </span>
+                        <span className='sr-only'>{__('Inbound')}</span>
+                        <RollingNumber value={inbound} format={inSize.format} unit={`${inSize.unit}/s`} />
+                    </span>
+                    <span className='inline-flex items-baseline gap-1'>
+                        <span className='text-chart-1' aria-hidden>
+                            ↑
+                        </span>
+                        <span className='sr-only'>{__('Outbound')}</span>
+                        <RollingNumber value={outbound} format={outSize.format} unit={`${outSize.unit}/s`} />
+                    </span>
+                </div>
             )}
             <div className='mt-2'>
                 {/* No fixed maximum: the scale follows the traffic and the lines glide as it changes. */}
@@ -297,7 +302,7 @@ function NetworkCard({ model }: { model: StatsModel }) {
                     label={__('Network')}
                     live={graphs.live}
                     windowMs={graphs.windowMs}
-                    tickFormatter={bytesToString}
+                    tickFormatter={(value) => `${bytesToString(value)}/s`}
                     height={CHART_HEIGHT}
                 />
             </div>

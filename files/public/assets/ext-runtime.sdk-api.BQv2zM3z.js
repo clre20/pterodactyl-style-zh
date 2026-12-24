@@ -1,1 +1,0 @@
-import{a as e,n as t,o as n,r,s as i,t as a}from"./client.gen.B93hHFY9.js";import{t as o}from"./queryClient.gthLvLq2.js";export{a as client,t as createClient,e as createClientConfig,r as createConfig,n as http,i as httpErrorToHuman,o as queryClient};

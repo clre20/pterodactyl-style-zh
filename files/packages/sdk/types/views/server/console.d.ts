@@ -14,6 +14,8 @@ export interface ServerConsoleModel {
     readonly notice: 'maintenance' | 'installing' | 'transferring' | null;
     /** The server as the API returns it, which the console slots receive. */
     readonly server: Server;
+    /** The primary allocation as "host:port", for copying from the header. */
+    readonly address: string | null;
     /** The prompt views of the features the server's egg enables; each opens itself when the output asks. */
     readonly features: readonly ServerFeatureView[];
 }
@@ -93,6 +95,20 @@ export interface ServerStatsModel {
     readonly network: {
         readonly rx: number;
         readonly tx: number;
+    };
+    /** The recent samples, so each reading can show its own chart beside the number. */
+    readonly graphs: ServerGraphsModel;
+    /**
+     * A last line for the details: players online for a Minecraft server it can reach, otherwise
+     * the server's image.
+     */
+    readonly detail: {
+        readonly kind: 'players';
+        readonly online: number;
+        readonly max: number;
+    } | {
+        readonly kind: 'image';
+        readonly image: string;
     };
 }
 /** Rolling samples any chart can draw; `t` is a performance.now() timestamp, newest last. */

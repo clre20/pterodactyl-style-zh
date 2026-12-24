@@ -73,8 +73,8 @@ export function applyProperties(text: string, changes: MinecraftProperties): str
 }
 
 export type MinecraftPropertyField =
-    | { key: string; type: 'text'; label: string; help?: string; maxLength?: number }
-    | { key: string; type: 'number'; label: string; help?: string; min: number; max: number }
+    | { key: string; type: 'text'; label: string; help?: string; maxLength?: number; secret?: boolean }
+    | { key: string; type: 'number'; label: string; help?: string; min?: number; max?: number }
     | { key: string; type: 'toggle'; label: string; help?: string }
     | { key: string; type: 'select'; label: string; help?: string; options: [string, string][] };
 
@@ -84,9 +84,16 @@ export interface MinecraftPropertyGroup {
     fields: MinecraftPropertyField[];
 }
 
+const permissionLevels = (): [string, string][] => [
+    ['1', __('1 · Bypass spawn protection')],
+    ['2', __('2 · Cheat commands and command blocks')],
+    ['3', __('3 · Multiplayer management commands')],
+    ['4', __('4 · All commands, including /stop')],
+];
+
 /**
- * The settings offered as a form. A field only shows when its key is in the server's file, since
- * the keys differ between Minecraft versions.
+ * The settings Minecraft documents, grouped, with labels and fitting controls. A field only shows
+ * when its key is in the server's file, since the keys differ between Minecraft versions.
  */
 export const minecraftPropertyGroups = (): MinecraftPropertyGroup[] => [
     {
@@ -113,6 +120,12 @@ export const minecraftPropertyGroups = (): MinecraftPropertyGroup[] => [
                 ],
             },
             {
+                key: 'force-gamemode',
+                type: 'toggle',
+                label: __('Force the default game mode'),
+                help: __('Players are put in the default game mode every time they join.'),
+            },
+            {
                 key: 'difficulty',
                 type: 'select',
                 label: __('Difficulty'),
@@ -130,6 +143,25 @@ export const minecraftPropertyGroups = (): MinecraftPropertyGroup[] => [
                 help: __('Players become spectators when they die.'),
             },
             { key: 'pvp', type: 'toggle', label: __('Player versus player (PvP)') },
+            {
+                key: 'hide-online-players',
+                type: 'toggle',
+                label: __('Hide the online player list'),
+                help: __('The multiplayer list shows the player count but not the names.'),
+            },
+            {
+                key: 'player-idle-timeout',
+                type: 'number',
+                label: __('Idle kick'),
+                help: __('Minutes a player may stay idle before being kicked. 0 turns it off.'),
+                min: 0,
+            },
+            {
+                key: 'pause-when-empty-seconds',
+                type: 'number',
+                label: __('Pause when empty'),
+                help: __('Seconds without players before the server pauses. 0 or less turns it off.'),
+            },
         ],
     },
     {
@@ -155,6 +187,24 @@ export const minecraftPropertyGroups = (): MinecraftPropertyGroup[] => [
                 help: __('Kick players who are online but not on the whitelist when it is reloaded.'),
             },
             {
+                key: 'enforce-secure-profile',
+                type: 'toggle',
+                label: __('Require signed chat'),
+                help: __('Only players with a Mojang-signed profile key can join.'),
+            },
+            {
+                key: 'prevent-proxy-connections',
+                type: 'toggle',
+                label: __('Block proxy connections'),
+                help: __('Kick players whose ISP differs from the one Mojang saw them log in from.'),
+            },
+            {
+                key: 'accepts-transfers',
+                type: 'toggle',
+                label: __('Accept transfers'),
+                help: __('Let other servers send players here with the transfer packet.'),
+            },
+            {
                 key: 'spawn-protection',
                 type: 'number',
                 label: __('Spawn protection radius'),
@@ -162,12 +212,72 @@ export const minecraftPropertyGroups = (): MinecraftPropertyGroup[] => [
                 min: 0,
                 max: 512,
             },
+            {
+                key: 'op-permission-level',
+                type: 'select',
+                label: __('Operator permission level'),
+                help: __('What /op gives a player.'),
+                options: permissionLevels(),
+            },
+            {
+                key: 'function-permission-level',
+                type: 'select',
+                label: __('Function permission level'),
+                help: __('The permission level data pack functions run with.'),
+                options: permissionLevels(),
+            },
+            {
+                key: 'rate-limit',
+                type: 'number',
+                label: __('Packet rate limit'),
+                help: __('Packets per second a player may send before being kicked. 0 turns it off.'),
+                min: 0,
+            },
+            {
+                key: 'log-ips',
+                type: 'toggle',
+                label: __('Log player IPs'),
+                help: __('Write player IP addresses to the server log.'),
+            },
         ],
     },
     {
         id: 'world',
         title: __('World'),
         fields: [
+            {
+                key: 'level-name',
+                type: 'text',
+                label: __('World folder'),
+                help: __('The folder the world is loaded from. A new name generates a new world.'),
+            },
+            {
+                key: 'level-seed',
+                type: 'text',
+                label: __('World seed'),
+                help: __('Only used when a new world is generated.'),
+                maxLength: 64,
+            },
+            {
+                key: 'level-type',
+                type: 'select',
+                label: __('World type'),
+                help: __('Only used when a new world is generated.'),
+                options: [
+                    ['minecraft:normal', __('Normal', { context: 'world' })],
+                    ['minecraft:flat', __('Superflat')],
+                    ['minecraft:large_biomes', __('Large biomes')],
+                    ['minecraft:amplified', __('Amplified')],
+                    ['minecraft:single_biome_surface', __('Single biome')],
+                ],
+            },
+            {
+                key: 'generator-settings',
+                type: 'text',
+                label: __('Generator settings'),
+                help: __('JSON for superflat and other custom world types.'),
+            },
+            { key: 'generate-structures', type: 'toggle', label: __('Generate structures') },
             {
                 key: 'view-distance',
                 type: 'number',
@@ -185,6 +295,14 @@ export const minecraftPropertyGroups = (): MinecraftPropertyGroup[] => [
                 max: 32,
             },
             {
+                key: 'max-world-size',
+                type: 'number',
+                label: __('World border radius'),
+                help: __('In blocks.'),
+                min: 1,
+                max: 29999984,
+            },
+            {
                 key: 'allow-flight',
                 type: 'toggle',
                 label: __('Allow flight'),
@@ -192,13 +310,186 @@ export const minecraftPropertyGroups = (): MinecraftPropertyGroup[] => [
             },
             { key: 'allow-nether', type: 'toggle', label: __('Allow the Nether') },
             { key: 'enable-command-block', type: 'toggle', label: __('Command blocks') },
+            { key: 'spawn-monsters', type: 'toggle', label: __('Spawn monsters') },
+            { key: 'spawn-animals', type: 'toggle', label: __('Spawn animals') },
+            { key: 'spawn-npcs', type: 'toggle', label: __('Spawn villagers') },
+        ],
+    },
+    {
+        id: 'resource-packs',
+        title: __('Resource and data packs'),
+        fields: [
             {
-                key: 'level-seed',
+                key: 'resource-pack',
                 type: 'text',
-                label: __('World seed'),
-                help: __('Only used when a new world is generated.'),
-                maxLength: 64,
+                label: __('Resource pack URL'),
+                help: __('A direct download link to a .zip file.'),
+            },
+            {
+                key: 'resource-pack-sha1',
+                type: 'text',
+                label: __('Resource pack SHA-1'),
+                help: __('Lets players skip downloading a pack they already have.'),
+                maxLength: 40,
+            },
+            { key: 'resource-pack-id', type: 'text', label: __('Resource pack ID') },
+            {
+                key: 'resource-pack-prompt',
+                type: 'text',
+                label: __('Resource pack prompt'),
+                help: __('The message shown when players are asked to use the pack.'),
+            },
+            {
+                key: 'require-resource-pack',
+                type: 'toggle',
+                label: __('Require the resource pack'),
+                help: __('Players who decline it are disconnected.'),
+            },
+            {
+                key: 'initial-enabled-packs',
+                type: 'text',
+                label: __('Enabled data packs'),
+                help: __('Comma separated. Only used when a new world is generated.'),
+            },
+            {
+                key: 'initial-disabled-packs',
+                type: 'text',
+                label: __('Disabled data packs'),
+                help: __('Comma separated. Only used when a new world is generated.'),
             },
         ],
     },
+    {
+        id: 'network',
+        title: __('Network and performance'),
+        fields: [
+            {
+                key: 'server-port',
+                type: 'number',
+                label: __('Server port'),
+                help: __('Set from the server allocation on each start, so changes here are replaced.'),
+                min: 1,
+                max: 65535,
+            },
+            {
+                key: 'server-ip',
+                type: 'text',
+                label: __('Bind address'),
+                help: __('Leave empty to listen on every address.'),
+            },
+            {
+                key: 'network-compression-threshold',
+                type: 'number',
+                label: __('Compression threshold'),
+                help: __('Packets larger than this many bytes are compressed. -1 turns compression off.'),
+                min: -1,
+            },
+            {
+                key: 'max-tick-time',
+                type: 'number',
+                label: __('Watchdog timeout'),
+                help: __('Milliseconds one tick may take before the server stops itself. -1 turns it off.'),
+                min: -1,
+            },
+            {
+                key: 'max-chained-neighbor-updates',
+                type: 'number',
+                label: __('Chained neighbour updates'),
+                help: __('Block updates in a row before the rest are skipped. Negative values remove the limit.'),
+            },
+            {
+                key: 'entity-broadcast-range-percentage',
+                type: 'number',
+                label: __('Entity broadcast range'),
+                help: __('Percentage of the normal distance entities are sent to players from.'),
+                min: 10,
+                max: 1000,
+            },
+            {
+                key: 'sync-chunk-writes',
+                type: 'toggle',
+                label: __('Synchronous chunk writes'),
+                help: __('Safer world saves at some cost to performance.'),
+            },
+            {
+                key: 'region-file-compression',
+                type: 'select',
+                label: __('Region file compression'),
+                options: [
+                    ['deflate', 'deflate'],
+                    ['lz4', 'lz4'],
+                    ['none', __('None', { context: 'compression' })],
+                ],
+            },
+            {
+                key: 'use-native-transport',
+                type: 'toggle',
+                label: __('Native network transport'),
+                help: __('Faster networking on Linux.'),
+            },
+            {
+                key: 'enable-status',
+                type: 'toggle',
+                label: __('Answer status requests'),
+                help: __('Off makes the server look offline in the multiplayer list, though players can still join.'),
+            },
+            { key: 'enable-jmx-monitoring', type: 'toggle', label: __('JMX monitoring') },
+        ],
+    },
+    {
+        id: 'remote',
+        title: __('Remote access'),
+        fields: [
+            {
+                key: 'enable-rcon',
+                type: 'toggle',
+                label: __('RCON'),
+                help: __('Remote console access over the network.'),
+            },
+            { key: 'rcon.port', type: 'number', label: __('RCON port'), min: 1, max: 65535 },
+            { key: 'rcon.password', type: 'text', label: __('RCON password'), secret: true },
+            { key: 'broadcast-rcon-to-ops', type: 'toggle', label: __('Show RCON commands to operators') },
+            { key: 'broadcast-console-to-ops', type: 'toggle', label: __('Show console commands to operators') },
+            {
+                key: 'enable-query',
+                type: 'toggle',
+                label: __('Query'),
+                help: __('Lets server lists read details such as the player list over GameSpy4.'),
+            },
+            { key: 'query.port', type: 'number', label: __('Query port'), min: 1, max: 65535 },
+        ],
+    },
 ];
+
+/** A control for a key the form does not know, guessed from its current value. */
+function guessedField(key: string, value: string): MinecraftPropertyField {
+    if (value === 'true' || value === 'false') {
+        return { key, type: 'toggle', label: key };
+    }
+
+    if (/^-?\d+$/.test(value.trim())) {
+        return { key, type: 'number', label: key };
+    }
+
+    return { key, type: 'text', label: key };
+}
+
+/**
+ * Every setting in the file as a form: the documented ones in their groups, then any other key
+ * (from newer versions, mods or plugins) under "Other settings", in file order.
+ */
+export function propertyFormGroups(original: MinecraftProperties): MinecraftPropertyGroup[] {
+    const groups = minecraftPropertyGroups();
+    const known = new Set(groups.flatMap((group) => group.fields.map((field) => field.key)));
+    const others = Object.keys(original)
+        .filter((key) => !known.has(key))
+        .map((key) => guessedField(key, original[key] ?? ''));
+
+    for (const group of groups) {
+        group.fields = group.fields.filter((field) => field.key in original);
+    }
+
+    groups.push({ id: 'other', title: __('Other settings'), fields: others });
+
+    return groups.filter((group) => group.fields.length > 0);
+}

@@ -21,13 +21,14 @@ export type MinecraftPropertyField = {
     label: string;
     help?: string;
     maxLength?: number;
+    secret?: boolean;
 } | {
     key: string;
     type: 'number';
     label: string;
     help?: string;
-    min: number;
-    max: number;
+    min?: number;
+    max?: number;
 } | {
     key: string;
     type: 'toggle';
@@ -46,7 +47,12 @@ export interface MinecraftPropertyGroup {
     fields: MinecraftPropertyField[];
 }
 /**
- * The settings offered as a form. A field only shows when its key is in the server's file, since
- * the keys differ between Minecraft versions.
+ * The settings Minecraft documents, grouped, with labels and fitting controls. A field only shows
+ * when its key is in the server's file, since the keys differ between Minecraft versions.
  */
 export declare const minecraftPropertyGroups: () => MinecraftPropertyGroup[];
+/**
+ * Every setting in the file as a form: the documented ones in their groups, then any other key
+ * (from newer versions, mods or plugins) under "Other settings", in file order.
+ */
+export declare function propertyFormGroups(original: MinecraftProperties): MinecraftPropertyGroup[];

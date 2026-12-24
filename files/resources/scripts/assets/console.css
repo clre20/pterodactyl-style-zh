@@ -52,7 +52,65 @@
         background-color var(--motion-base) var(--ease-out);
 }
 
+/* The console's search, history, highlight and quick command panels: grow out of their button on
+   opening, shrink back into it on closing. */
+[data-ui='console-popover'] {
+    transform-origin: top right;
+}
+
+[data-ui='console-popover'][data-side='top'] {
+    transform-origin: bottom left;
+}
+
+[data-ui='console-popover'][data-state='open'] {
+    animation: console-popover-in 180ms var(--ease-out);
+}
+
+[data-ui='console-popover'][data-state='closed'] {
+    animation: console-popover-out 120ms var(--ease-out) forwards;
+}
+
+@keyframes console-popover-in {
+    from {
+        opacity: 0;
+        transform: translateY(-0.25rem) scale(0.96);
+    }
+}
+
+@keyframes console-popover-out {
+    to {
+        opacity: 0;
+        transform: translateY(-0.25rem) scale(0.96);
+    }
+}
+
+[data-ui='console-popover'][data-side='top'][data-state='open'] {
+    animation-name: console-popover-in-up;
+}
+
+[data-ui='console-popover'][data-side='top'][data-state='closed'] {
+    animation-name: console-popover-out-down;
+}
+
+@keyframes console-popover-in-up {
+    from {
+        opacity: 0;
+        transform: translateY(0.25rem) scale(0.96);
+    }
+}
+
+@keyframes console-popover-out-down {
+    to {
+        opacity: 0;
+        transform: translateY(0.25rem) scale(0.96);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    [data-ui='console-popover'] {
+        animation: none !important;
+    }
+
     [data-ui='rolling-digit'] > span {
         animation: none !important;
         transform: none !important;

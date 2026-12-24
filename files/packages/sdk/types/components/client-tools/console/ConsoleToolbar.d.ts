@@ -3,3 +3,9 @@ import type { ServerConsoleCommand } from "../../../views/server/console.js";
 export default function ConsoleToolbar(props: {
     command: ServerConsoleCommand;
 }): import("react").JSX.Element;
+/** The quick command buttons beside the command line, and the panel to add and remove them. */
+export declare function ConsoleQuickCommands(props: {
+    command: ServerConsoleCommand;
+}): import("react").JSX.Element;
+/** Over the terminal while a tab other than "All" is picked: only the lines of that kind, live. */
+export declare function ConsoleFilteredOutput(): import("react").JSX.Element;

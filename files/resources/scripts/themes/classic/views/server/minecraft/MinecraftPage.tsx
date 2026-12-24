@@ -18,6 +18,7 @@ import {
     applyProperties,
     Badge,
     Button,
+    cn,
     Empty,
     EmptyDescription,
     EmptyHeader,
@@ -25,8 +26,8 @@ import {
     EmptyTitle,
     Input,
     isValidPlayerName,
-    minecraftPropertyGroups,
     parseProperties,
+    propertyFormGroups,
     Select,
     Spinner,
     ServerContentBlock,
@@ -379,7 +380,9 @@ function PropertyControl({
             return (
                 <Input
                     id={id}
-                    type='text'
+                    type={field.secret ? 'password' : 'text'}
+                    autoComplete={field.secret ? 'new-password' : 'off'}
+                    spellCheck={false}
                     value={value}
                     disabled={disabled}
                     maxLength={field.maxLength}
@@ -396,42 +399,48 @@ interface PropertiesFormProps {
     onChange: (changes: MinecraftProperties) => void;
 }
 
+function PropertyKey({ field }: { field: MinecraftPropertyField }) {
+    // A setting the form does not know is labelled by its key already.
+    return field.label === field.key ? null : (
+        <span className='ml-2 font-mono text-xs font-normal text-muted-foreground'>{field.key}</span>
+    );
+}
+
 function PropertiesForm({ original, values, disabled, onChange }: PropertiesFormProps) {
-    return minecraftPropertyGroups().map((group) => {
-        const fields = group.fields.filter((field) => field.key in original);
-
-        if (fields.length === 0) {
-            return null;
-        }
-
-        return (
-            <section key={group.id} className='mb-6'>
-                <h3 className='mb-3 text-xs font-semibold text-muted-foreground'>{group.title}</h3>
-                <div className='grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2'>
-                    {fields.map((field) => (
-                        <div key={field.key} className='min-w-0'>
-                            {field.type !== 'toggle' && (
-                                <>
-                                    <label htmlFor={`mc-${field.key}`} className='block text-sm font-medium'>
-                                        {field.label}
-                                    </label>
-                                    {field.help && (
-                                        <p className='mb-1.5 mt-0.5 text-xs text-muted-foreground'>{field.help}</p>
+    return propertyFormGroups(original).map((group) => (
+        <section key={group.id} className='mb-6'>
+            <h3 className='mb-3 text-xs font-semibold text-muted-foreground'>{group.title}</h3>
+            <div className='grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2'>
+                {group.fields.map((field) => (
+                    <div key={field.key} className='min-w-0'>
+                        {field.type !== 'toggle' && (
+                            <>
+                                <label
+                                    htmlFor={`mc-${field.key}`}
+                                    className={cn(
+                                        'block text-sm font-medium',
+                                        field.label === field.key && 'font-mono'
                                     )}
-                                </>
-                            )}
-                            <PropertyControl
-                                field={field}
-                                value={values[field.key] ?? ''}
-                                disabled={disabled}
-                                onChange={(value) => onChange({ [field.key]: value })}
-                            />
-                        </div>
-                    ))}
-                </div>
-            </section>
-        );
-    });
+                                >
+                                    {field.label}
+                                    <PropertyKey field={field} />
+                                </label>
+                                {field.help && (
+                                    <p className='mb-1.5 mt-0.5 text-xs text-muted-foreground'>{field.help}</p>
+                                )}
+                            </>
+                        )}
+                        <PropertyControl
+                            field={field}
+                            value={values[field.key] ?? ''}
+                            disabled={disabled}
+                            onChange={(value) => onChange({ [field.key]: value })}
+                        />
+                    </div>
+                ))}
+            </div>
+        </section>
+    ));
 }
 
 const propertiesFooter = (view: 'form' | 'text', justSaved: boolean, dirty: boolean, changed: number): string => {
@@ -444,7 +453,7 @@ const propertiesFooter = (view: 'form' | 'text', justSaved: boolean, dirty: bool
     }
 
     return view === 'form'
-        ? __('Settings that are not listed here can be edited in the Text view.')
+        ? __('Every setting in server.properties is listed. Restart the server after saving.')
         : __('Lines starting with # are comments.');
 };
 

@@ -24,6 +24,7 @@ export { default as Watermark, type WatermarkProps, type WatermarkTone } from ".
 export { default as WatermarkCard, type WatermarkCardProps } from "../components/elements/WatermarkCard.js";
 export { default as StatTile, type StatTileProps, type StatTileTone } from "../components/elements/StatTile.js";
 export { default as CountUp, type CountUpProps } from "../components/elements/CountUp.js";
+export { default as RollingNumber, type RollingNumberProps } from "../components/elements/RollingNumber.js";
 export { useCountUp, useCountUpText, type CountUpOptions } from "../lib/motion.js";
 export { default as PageFooter, type PageFooterProps } from "../components/elements/PageFooter.js";
 export { default as Badge, type BadgeProps, type BadgeSize, type BadgeVariant } from "../components/elements/Badge.js";
@@ -85,9 +86,9 @@ export { default as ServerQuotaCards, FailedInstallDelete } from "../components/
 export { default as ServerListTools, type ServerListToolsProps, type ServerListViewMode, type ServerRowTools, } from "../components/client-tools/dashboard/ServerListTools.js";
 export { default as SkeletonList, type SkeletonListProps, type SkeletonVariant, } from "../components/client-tools/Skeleton.js";
 export { default as IllustratedScreen, type ErrorArtName, type IllustratedScreenProps, } from "../components/client-tools/IllustratedScreen.js";
-export { default as ConsoleToolbar } from "../components/client-tools/console/ConsoleToolbar.js";
+export { default as ConsoleToolbar, ConsoleFilteredOutput, ConsoleQuickCommands, } from "../components/client-tools/console/ConsoleToolbar.js";
 export { default as FileConflictDialog } from "../components/server/files/FileConflictDialog.js";
-export { applyProperties, isValidPlayerName, minecraftPropertyGroups, parseProperties, type MinecraftProperties, type MinecraftPropertyField, type MinecraftPropertyGroup, } from "../lib/minecraft.js";
+export { applyProperties, isValidPlayerName, minecraftPropertyGroups, parseProperties, propertyFormGroups, type MinecraftProperties, type MinecraftPropertyField, type MinecraftPropertyGroup, } from "../lib/minecraft.js";
 export { useExtensionCallback as useExtensionAction } from "../extensions/context.js";
 export { SLOT_NAMES } from "../extensions/registry.js";
 export type { ExtensionScreenDefinition, RouteSlotData, ScreenComponentProps, SlotName, SubuserPermissionsSlotData };
