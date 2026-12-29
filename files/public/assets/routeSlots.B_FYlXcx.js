@@ -1,0 +1,1 @@
+import{Ua as e,Za as t,wa as n}from"./theme.DUe0V2aY.js";var r=()=>{let r=e(),i=t({strict:!1});return{pathname:r.pathname,search:r.search,params:n(i)}};export{r as t};

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CloudUpload, X } from 'lucide-react';
+import { CloudUpload, FolderUp, X } from 'lucide-react';
 import { __, Button, Code, Dialog, NewButton, Portal, Tooltip } from '@/sdk';
 import type { FileManagerModel, UploadSource } from '@/sdk/theme';
 
@@ -35,8 +35,16 @@ function useDropOverlay(): [boolean, (open: boolean) => void] {
     return [open, setOpen];
 }
 
+/** pterodactyl-style-zh: browsers that can pick a whole folder; phones mostly cannot. */
+const canPickFolders = () =>
+    'webkitdirectory' in HTMLInputElement.prototype && !/iPhone|iPad|Android/i.test(navigator.userAgent);
+
+/** React has no prop for it, so the folder picker's attribute is set on the element. */
+const pickFolders = (element: HTMLInputElement | null) => element?.setAttribute('webkitdirectory', '');
+
 export function UploadButton({ model }: { model: FileManagerModel }) {
     const input = useRef<HTMLInputElement>(null);
+    const folderInput = useRef<HTMLInputElement | null>(null);
     const [dropping, setDropping] = useDropOverlay();
     // Failures have already been reported with error toasts.
     const upload = (source: UploadSource) => void model.actions.upload(source).catch(() => {});
@@ -60,7 +68,7 @@ export function UploadButton({ model }: { model: FileManagerModel }) {
                             <div className='flex items-center space-x-4 bg-muted w-full ring-4 ring-ring/50 rounded-sm p-6 mx-10 max-w-sm'>
                                 <CloudUpload className='w-10 h-10 shrink-0' />
                                 <p className='font-header flex-1 text-lg text-foreground text-center'>
-                                    {__('Drag and drop files to upload.')}
+                                    {__('Drag and drop files or folders to upload.')}
                                 </p>
                             </div>
                         </div>
@@ -85,6 +93,31 @@ export function UploadButton({ model }: { model: FileManagerModel }) {
             <NewButton icon={CloudUpload} onClick={() => input.current?.click()}>
                 {__('Upload')}
             </NewButton>
+            {canPickFolders() && (
+                <>
+                    <input
+                        type='file'
+                        ref={(element) => {
+                            folderInput.current = element;
+                            pickFolders(element);
+                        }}
+                        className='hidden'
+                        aria-label={__('Upload a folder')}
+                        onChange={(event) => {
+                            if (!event.currentTarget.files) {
+                                return;
+                            }
+
+                            upload([...event.currentTarget.files]);
+                            event.currentTarget.value = '';
+                        }}
+                        multiple
+                    />
+                    <NewButton icon={FolderUp} onClick={() => folderInput.current?.click()}>
+                        {__('Upload folder')}
+                    </NewButton>
+                </>
+            )}
         </>
     );
 }

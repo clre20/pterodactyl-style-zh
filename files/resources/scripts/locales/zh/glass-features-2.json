@@ -141,5 +141,12 @@
     "motd": "MOTD 設計",
     "crash": "崩潰分析",
     "tools": "伺服器工具",
-    "minecraft": "Minecraft"
+    "minecraft": "Minecraft",
+    "Drag and drop files or folders to upload.": "將檔案或資料夾拖放到此處以上傳。",
+    "Upload folder": "上傳資料夾",
+    "Upload a folder": "上傳資料夾",
+    "A folder can have at most {{count}} files here. Upload it as a .zip and extract it instead.": "資料夾最多只能有 {{count}} 個檔案。請壓縮成 .zip 上傳後再解壓縮。",
+    "Unable to prepare the folders": "無法建立資料夾",
+    "Folders created": "已建立資料夾",
+    "{{name}} already exists as a file, so the folder cannot be uploaded there.": "{{name}} 已經是一個檔案，無法在那裡上傳同名資料夾。"
 }

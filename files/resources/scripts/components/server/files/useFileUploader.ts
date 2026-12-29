@@ -4,18 +4,52 @@ import { useCurrentServer, useCurrentServerUuid, type Server } from '@/api/serve
 import { useUploadFiles } from '@/api/server/files/queries';
 import { useFileUploadActions, useServerDirectory } from '@/state/server';
 import type { UploadSource } from '@/views/server/files';
+import { notifyHttpError } from '@/plugins/notifications';
 import { resolveUploadConflicts } from './fileConflicts';
+import {
+    folderFromDrop,
+    folderFromInput,
+    MAX_FOLDER_FILES,
+    prepareFolderUpload,
+    type FolderUpload,
+} from './folderUpload';
 import { __ } from '@/i18n';
 
 const UPLOADED_DISPLAY_MS = 500;
 
-// A dropped folder arrives as a File too; only its entry says it is a directory.
-const holdsFolder = (source: DataTransfer) =>
-    [...source.items].some((item) => item.kind === 'file' && item.webkitGetAsEntry()?.isDirectory);
-
 const selectUploadSize = (server: Server) => server.attributes.upload_size;
 
-/** Uploads into the current directory; rejects when a folder was dropped, a file is over the node's upload limit or any file failed, after its error toast. */
+/** Rejects, after an error toast, when a file is over the node's upload limit. */
+function checkSizes(files: readonly File[], uploadSize: number) {
+    const oversized = files.filter((file) => file.size > uploadSize * 1024 * 1024);
+
+    if (oversized.length === 0) {
+        return;
+    }
+
+    const message =
+        oversized.length === 1
+            ? __('{{name}} is larger than the {{limit}} MiB upload limit.', {
+                  name: oversized[0]!.name,
+                  limit: uploadSize,
+              })
+            : __('{{n}} files are larger than the {{limit}} MiB upload limit.', {
+                  n: oversized.length,
+                  limit: uploadSize,
+              });
+
+    toast.error(message);
+    throw new Error(message);
+}
+
+/** pterodactyl-style-zh: a folder, picked or dropped, keeps its layout below the current directory. */
+const readFolder = (source: UploadSource): Promise<FolderUpload | null> | FolderUpload | null =>
+    'items' in source ? folderFromDrop(source) : folderFromInput(source);
+
+/**
+ * Uploads into the current directory, folders with everything in them included; rejects when a
+ * file is over the node's upload limit or any file failed, after its error toast.
+ */
 export default function useFileUploader(): (source: UploadSource) => Promise<void> {
     const removals = useRef(new Map<string, ReturnType<typeof setTimeout>>());
     const { mutateAsync } = useUploadFiles();
@@ -37,53 +71,19 @@ export default function useFileUploader(): (source: UploadSource) => Promise<voi
         };
     }, [removeFileUpload]);
 
-    return useCallback(
-        async (source) => {
-            const dropped = 'items' in source;
-
-            if (dropped && holdsFolder(source)) {
-                toast.error(__('Folder uploads are not supported.'));
-                throw new Error(__('Folder uploads are not supported.'));
-            }
-
-            const files = dropped ? [...source.files] : [...source];
-
-            if (files.length === 0) {
-                return;
-            }
-
-            const oversized = files.filter((file) => file.size > uploadSize * 1024 * 1024);
-
-            if (oversized.length > 0) {
-                const message =
-                    oversized.length === 1
-                        ? __('{{name}} is larger than the {{limit}} MiB upload limit.', {
-                              name: oversized[0].name,
-                              limit: uploadSize,
-                          })
-                        : __('{{n}} files are larger than the {{limit}} MiB upload limit.', {
-                              n: oversized.length,
-                              limit: uploadSize,
-                          });
-
-                toast.error(message);
-                throw new Error(message);
-            }
-
-            // Asks about names already taken in the directory; nothing left means cancelled.
-            const resolved = await resolveUploadConflicts(uuid, directory, files);
-
-            if (resolved.length === 0) {
-                return;
-            }
-
+    const send = useCallback(
+        async (files: File[], targets?: ReadonlyMap<File, string>, labels?: ReadonlyMap<File, string>) => {
             const { failed } = await mutateAsync({
                 uuid,
                 directory,
-                files: resolved,
+                files,
+                targets,
                 callbacks: {
                     onFileQueued: (id, file, abort) => {
-                        pushFileUpload({ id, data: { name: file.name, abort, loaded: 0, total: file.size } });
+                        pushFileUpload({
+                            id,
+                            data: { name: labels?.get(file) ?? file.name, abort, loaded: 0, total: file.size },
+                        });
                     },
                     onFileProgress: (id, progress) => setUploadProgress({ id, loaded: progress.loaded }),
                     onFileSettled: (id, outcome) => {
@@ -106,11 +106,94 @@ export default function useFileUploader(): (source: UploadSource) => Promise<voi
             if (failed.length > 0) {
                 throw new Error(
                     failed.length === 1
-                        ? __('Unable to upload {{name}}.', { name: failed[0].name })
+                        ? __('Unable to upload {{name}}.', { name: failed[0]!.name })
                         : __('Unable to upload {{n}} files.', { n: failed.length })
                 );
             }
         },
-        [mutateAsync, uuid, uploadSize, directory, removeFileUpload, pushFileUpload, setUploadProgress]
+        [mutateAsync, uuid, directory, removeFileUpload, pushFileUpload, setUploadProgress]
+    );
+
+    const sendFolder = useCallback(
+        async (folder: FolderUpload) => {
+            if (folder.files.length > MAX_FOLDER_FILES) {
+                const message = __(
+                    'A folder can have at most {{count}} files here. Upload it as a .zip and extract it instead.',
+                    {
+                        count: MAX_FOLDER_FILES,
+                    }
+                );
+
+                toast.error(message);
+                throw new Error(message);
+            }
+
+            checkSizes(
+                folder.files.map((entry) => entry.file),
+                uploadSize
+            );
+
+            let files: Awaited<ReturnType<typeof prepareFolderUpload>>;
+
+            try {
+                files = await prepareFolderUpload(uuid, directory, folder);
+            } catch (error) {
+                notifyHttpError(error, __('Unable to prepare the folders'));
+                throw error;
+            }
+
+            if (!files) {
+                return;
+            }
+
+            if (files.length === 0) {
+                toast.success(__('Folders created'));
+
+                return;
+            }
+
+            const base = directory.replace(/\/$/, '');
+
+            await send(
+                files.map((entry) => entry.file),
+                new Map(files.map((entry) => [entry.file, entry.directory])),
+                new Map(
+                    files.map((entry) => [
+                        entry.file,
+                        `${entry.directory.slice(base.length + 1)}/${entry.file.name}`.replace(/^\//, ''),
+                    ])
+                )
+            );
+        },
+        [uuid, directory, uploadSize, send]
+    );
+
+    return useCallback(
+        async (source) => {
+            // A drop's files and entries are only readable until the drop event ends, so both are
+            // taken before anything is awaited.
+            const files = 'items' in source ? [...source.files] : [...source];
+            const folder = await readFolder(source);
+
+            if (folder) {
+                await sendFolder(folder);
+
+                return;
+            }
+
+            if (files.length === 0) {
+                return;
+            }
+
+            checkSizes(files, uploadSize);
+
+            // Asks about names already taken in the directory; nothing left means cancelled.
+            const resolved = await resolveUploadConflicts(uuid, directory, files);
+
+            if (resolved.length > 0) {
+                await send(resolved);
+            }
+        },
+        [uuid, uploadSize, directory, send, sendFolder]
     );
 }

@@ -18,6 +18,7 @@ import {
     clientWriteFileContentsMutation,
 } from '@/api/generated/@tanstack/react-query.gen';
 import {
+    clientCreateFolder,
     clientGetFileContents,
     clientGetFileDownloadUrl,
     clientGetFileUploadUrl,
@@ -71,6 +72,11 @@ export const createDirectoryInput = (
     path: { server_uuid: uuid },
     body: { root: directory, name },
 });
+
+/** pterodactyl-style-zh: a folder made on the way, for a folder upload, without a toast of its own. */
+export const createDirectoryQuietly = async (uuid: string, directory: string, name: string): Promise<void> => {
+    await clientCreateFolder(createDirectoryInput(uuid, directory, name));
+};
 
 export const renameFilesInput = (
     uuid: string,
@@ -475,11 +481,14 @@ export const useUploadFiles = () => {
             directory,
             files,
             uuid,
+            targets,
         }: {
             callbacks: FileUploadCallbacks;
             directory: string;
             files: File[];
             uuid: string;
+            /** pterodactyl-style-zh: where each file of an uploaded folder goes, when not `directory`. */
+            targets?: ReadonlyMap<File, string>;
         }): Promise<FileUploadSummary> => {
             const queued = files.map((file) => {
                 const id = `upload-${++uploadSequence}`;
@@ -496,7 +505,7 @@ export const useUploadFiles = () => {
 
                 if (!controller.signal.aborted) {
                     try {
-                        await uploadFile(uuid, directory, file, controller.signal, (progress) =>
+                        await uploadFile(uuid, targets?.get(file) ?? directory, file, controller.signal, (progress) =>
                             callbacks.onFileProgress(id, progress)
                         );
                         outcome = 'uploaded';
@@ -520,7 +529,11 @@ export const useUploadFiles = () => {
             }
         },
         onError: (error) => notifyHttpError(error, __('Unable to upload files')),
-        onSettled: (_data, _error, { uuid, directory }) =>
-            queryClient.invalidateQueries({ queryKey: serverFilesQueryKey(uuid, directory) }),
+        onSettled: (_data, _error, { uuid, directory, targets }) =>
+            Promise.all(
+                [...new Set([directory, ...(targets?.values() ?? [])])].map((path) =>
+                    queryClient.invalidateQueries({ queryKey: serverFilesQueryKey(uuid, path) })
+                )
+            ),
     });
 };

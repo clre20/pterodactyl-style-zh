@@ -52,6 +52,7 @@
 - **API 金鑰權限範圍（新）**：帳戶的 API 金鑰可限制只能用在部分伺服器、只能使用部分權限（細到單一動作）；應用程式金鑰可分別設定主題各項管理功能的讀寫權限。子使用者也多了 `tools.*` 與 `minecraft.*` 權限。詳見〈[API 文件](docs/API.md)〉
 - **活動紀錄顯示 API 金鑰**：用 API 金鑰做的動作會顯示是哪一把金鑰（說明與識別碼）
 - **手機最佳化（新）**：較大的按鈕與點擊範圍、輸入文字時 iOS 不會自動放大畫面、伺服器分頁固定在容易按到的位置、對話框改成由下往上滑出，並減少特效以節省效能與電量
+- **上傳資料夾（新）**：檔案頁的「上傳資料夾」按鈕，或直接把資料夾拖進頁面，整個資料夾連同子資料夾一起上傳，結構保持不變（電腦版瀏覽器；手機無法選取資料夾）
 - **上傳與解壓縮遇到同名檔案會先詢問**：每個檔案都能各自選擇「覆蓋」、「都保留」（新檔案自動改名為 `檔名 (1).副檔名`）或「略過」，也可以一鍵全部套用。解壓縮時已存在的資料夾會合併，只詢問裡面重複的檔案
 - **自助建立伺服器（額度制）**：管理員給每位使用者一份額度，使用者在額度內自己建立、調整與刪除伺服器，適合免費託管
 - **外觀設定**：在「系統設定 → 外觀」修改主題色、頁面與登入頁背景、登入頁副標題、頁尾文字，不必重新編譯
@@ -266,6 +267,8 @@ The installer backs up every file it replaces and prints a restore command when 
 **Startup and core:** an administrator can let a server's users write their own startup command (Admin → Servers → Startup), with every `{{VARIABLE}}` listed beside the editor. Eggs that share a tag can be switched between on the server's Settings page.
 
 **API key scopes:** account keys can be limited to some servers and some permissions; application keys get read or write access to each of the theme's admin features. Subusers gain `tools.*` and `minecraft.*` permissions, and the activity log shows which key took an action. See the **[API reference](docs/API.en.md)**.
+
+**Folder upload:** the Files page has an **Upload folder** button, and folders can be dragged onto the page; subfolders keep their layout, and files that already exist are asked about once.
 
 **Phones:** larger tap targets, inputs that do not make iOS zoom in, server tabs kept within reach, dialogs that slide up from the bottom, and lighter effects for speed and battery.
 

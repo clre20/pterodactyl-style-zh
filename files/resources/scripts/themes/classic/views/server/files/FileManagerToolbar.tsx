@@ -5,7 +5,7 @@ import { NewDirectoryButton } from './FileDialogs';
 import { UploadButton, UploadStatus } from './Uploads';
 
 const managerActionsClass = [
-    'grid grid-cols-2 sm:grid-cols-3 w-full gap-4 mb-4',
+    'grid grid-cols-2 sm:grid-cols-4 w-full gap-4 mb-4',
     'md:flex md:flex-1 md:justify-end md:mb-0',
     '[&_button]:w-full [&_button:first-child]:col-span-2 sm:[&_button:first-child]:col-span-1 md:[&_button]:w-auto',
 ].join(' ');
