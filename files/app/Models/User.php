@@ -23,6 +23,7 @@ use Pterodactyl\Facades\Activity;
 use Pterodactyl\Models\Traits\HasAccessTokens;
 use Pterodactyl\Models\Traits\HasRealtimeIdentifier;
 use Pterodactyl\Notifications\SendPasswordReset as ResetPasswordNotification;
+use Pterodactyl\Services\Acl\ApiKeyScopes;
 use Pterodactyl\Services\Extensions\ExtensionSettingFiles;
 use Pterodactyl\Traits\Helpers\AvailableLanguages;
 
@@ -209,19 +210,41 @@ class User extends Authenticatable implements HasLocalePreference, Identifiable
      */
     public function permissionsOn(Server $server): array
     {
-        if ($this->root_admin || $this->id === $server->owner_id) {
-            $permissions = ['*'];
+        $held = $this->heldPermissionsOn($server);
+        // pterodactyl-style-zh: an account key limited to some servers or permissions gets only those.
+        $scope = ApiKeyScopes::current($this);
 
-            if ($this->root_admin) {
-                $permissions[] = 'admin.websocket.errors';
-                $permissions[] = 'admin.websocket.install';
-                $permissions[] = 'admin.websocket.transfer';
+        return $scope === null ? $held : ApiKeyScopes::narrow($scope, $server, array_values($held));
+    }
+
+    /**
+     * Checks a permission the way Laravel does, after the limits of the API key the request came
+     * with (pterodactyl-style-zh): a key limited to some servers or permissions is refused the rest,
+     * whoever owns it.
+     *
+     * @param  iterable<mixed>|string  $abilities
+     * @param  array<mixed>|mixed  $arguments
+     */
+    public function can($abilities, $arguments = []): bool
+    {
+        $server = null;
+        foreach (is_array($arguments) ? $arguments : [$arguments] as $argument) {
+            if ($argument instanceof Server) {
+                $server = $argument;
+                break;
             }
-
-            return $permissions;
         }
 
-        return $server->subusers()->where('user_id', $this->id)->first()->permissions ?? [];
+        $scope = $server === null ? null : ApiKeyScopes::current($this);
+        if ($scope !== null && $server !== null) {
+            foreach (is_iterable($abilities) ? $abilities : [$abilities] as $ability) {
+                if (is_string($ability) && ! ApiKeyScopes::allows($scope, $server, $ability)) {
+                    return false;
+                }
+            }
+        }
+
+        return parent::can($abilities, $arguments);
     }
 
     /**
@@ -257,5 +280,27 @@ class User extends Authenticatable implements HasLocalePreference, Identifiable
         return Attribute::make(
             get: fn (): ?string => $this->avatar === null ? null : ExtensionSettingFiles::url(self::AVATAR_FILES, $this->avatar),
         );
+    }
+
+    /**
+     * What the user holds on the server, without the limits of an API key.
+     *
+     * @return array<array-key, string>
+     */
+    private function heldPermissionsOn(Server $server): array
+    {
+        if ($this->root_admin || $this->id === $server->owner_id) {
+            $permissions = ['*'];
+
+            if ($this->root_admin) {
+                $permissions[] = 'admin.websocket.errors';
+                $permissions[] = 'admin.websocket.install';
+                $permissions[] = 'admin.websocket.transfer';
+            }
+
+            return $permissions;
+        }
+
+        return $server->subusers()->where('user_id', $this->id)->first()->permissions ?? [];
     }
 }

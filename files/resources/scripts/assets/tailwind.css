@@ -12,4 +12,8 @@
 @import './console.css';
 /* Egg server icons (Font Awesome Free webfonts) and the admin overview. */
 @import './overview-icons.css';
+/* The server tools: the MOTD preview's pixel font and the tools' motion. */
+@import './glass-features.css';
+/* Phones and tablets: touch targets, field sizes, sticky server tabs, lighter motion. */
+@import './mobile.css';
 @source '../**/*.{ts,tsx}';

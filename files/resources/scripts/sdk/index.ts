@@ -178,11 +178,24 @@ export {
     type ErrorArtName,
     type IllustratedScreenProps,
 } from '@/components/client-tools/IllustratedScreen';
+export { default as ConsoleToolbar } from '@/components/client-tools/console/ConsoleToolbar';
+export { default as ConsoleQuickCommandsCard } from '@/components/client-tools/console/QuickCommandsCard';
+export { useConsoleExpanded, useConsoleFontScale } from '@/components/client-tools/console/consoleView';
+export { default as CustomStartupCard } from '@/components/glass/startup/CustomStartupCard';
+export { default as SwitchEggCard } from '@/components/glass/settings/SwitchEggCard';
+export { default as DatabaseExplorer } from '@/components/glass/databases/DatabaseExplorer';
+export { DatabaseBrowseAction, DatabasesBackLink } from '@/components/glass/databases/links';
+export { ApiKeyScopeAction, ApiKeyScopeSummary } from '@/components/glass/account/ApiKeyScope';
+export { default as MinecraftMotdDesigner } from '@/components/glass/minecraft/MotdDesigner';
+export { default as MinecraftAddons } from '@/components/glass/minecraft/AddonsManager';
+export { default as MinecraftVersionPanel } from '@/components/glass/minecraft/VersionPanel';
+export { default as MinecraftCrashAnalyzer } from '@/components/glass/minecraft/CrashAnalyzer';
+export { default as MinecraftPlayerActions, PlayerHead } from '@/components/glass/minecraft/PlayerActions';
 export {
-    default as ConsoleToolbar,
-    ConsoleFilteredOutput,
-    ConsoleQuickCommands,
-} from '@/components/client-tools/console/ConsoleToolbar';
+    useMinecraftServer,
+    type MinecraftServerInfo,
+    type MinecraftStartupVariable,
+} from '@/components/glass/minecraft/useMinecraftServer';
 export { default as FileConflictDialog } from '@/components/server/files/FileConflictDialog';
 export {
     applyProperties,

@@ -97,6 +97,7 @@ export const classicViews: ThemeViews = {
     'server.files.editor.actions': lazyView(files, 'FileEditorActions'),
     'page.server.databases': lazyView(databases, 'DatabasesPage'),
     'server.databases': lazyView(databases, 'Databases'),
+    'page.server.databases.explorer': lazyView(databases, 'DatabaseExplorerPage'),
     'page.server.network': lazyView(network, 'NetworkPage'),
     'server.allocations': lazyView(network, 'Allocations'),
     'page.server.startup': lazyView(startup, 'StartupPage'),

@@ -45,11 +45,16 @@ class MinecraftController extends ClientApiController
 
     private const int MAX_PROPERTIES_BYTES = 262_144;
 
-    /** @var array<string, array{file: string, add: string, remove: string}> */
+    /**
+     * The game's own commands, named with their minecraft: namespace so a plugin that registers a
+     * command of the same name (an Essentials "ban", say) cannot take them over.
+     *
+     * @var array<string, array{file: string, add: string, remove: string}>
+     */
     private const array LISTS = [
-        'whitelist' => ['file' => '/whitelist.json', 'add' => 'whitelist add', 'remove' => 'whitelist remove'],
-        'ops' => ['file' => '/ops.json', 'add' => 'op', 'remove' => 'deop'],
-        'banned' => ['file' => '/banned-players.json', 'add' => 'ban', 'remove' => 'pardon'],
+        'whitelist' => ['file' => '/whitelist.json', 'add' => 'minecraft:whitelist add', 'remove' => 'minecraft:whitelist remove'],
+        'ops' => ['file' => '/ops.json', 'add' => 'minecraft:op', 'remove' => 'minecraft:deop'],
+        'banned' => ['file' => '/banned-players.json', 'add' => 'minecraft:ban', 'remove' => 'minecraft:pardon'],
     ];
 
     /**
@@ -169,7 +174,7 @@ class MinecraftController extends ClientApiController
 
     public function kick(KickPlayerRequest $request, SendsServerCommands $commands, Server $server): Response
     {
-        $commands->send($server, 'kick '.$request->string('name')->toString());
+        $commands->send($server, 'minecraft:kick '.$request->string('name')->toString());
 
         return $this->returnNoContent();
     }
@@ -184,7 +189,7 @@ class MinecraftController extends ClientApiController
         $enabled = $request->boolean('enabled');
 
         if (! $request->usesFiles()) {
-            $commands->send($server, 'whitelist '.($enabled ? 'on' : 'off'));
+            $commands->send($server, 'minecraft:whitelist '.($enabled ? 'on' : 'off'));
 
             return $this->returnNoContent();
         }

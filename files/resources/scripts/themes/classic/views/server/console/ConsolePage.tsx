@@ -2,6 +2,7 @@ import { Copy } from 'lucide-react';
 import {
     __,
     Alert,
+    ConsoleQuickCommandsCard,
     CopyOnClick,
     ServerContentBlock,
     ServerEggIcon,
@@ -43,7 +44,9 @@ function AddressChip({ address }: { address: string }) {
 
 /**
  * The terminal fills the left; the power buttons and the live usage sit in a column on its right,
- * and above the terminal on narrow screens. On wide screens the terminal stretches to the column's height.
+ * with the quick commands in a card of their own below them. On narrow screens the power buttons
+ * and usage come first, then the terminal, then the quick commands. On wide screens the terminal
+ * stretches to the column's height.
  */
 export default function ConsolePage({ model, active, className }: ViewProps<'page.server.console'>) {
     const status = pillStatus(model);
@@ -78,14 +81,15 @@ export default function ConsolePage({ model, active, className }: ViewProps<'pag
                 </div>
                 {model.address && <AddressChip address={model.address} />}
             </div>
-            <div className='mb-4 grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]'>
-                <div className='flex h-[30rem] min-w-0 sm:h-[36rem] lg:h-auto lg:min-h-[44rem]'>
+            <div className='mb-4 grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]'>
+                <div className='flex h-[min(30rem,70dvh)] min-w-0 sm:h-[36rem] lg:row-span-2 lg:h-auto lg:min-h-[44rem]'>
                     <View name='server.terminal' />
                 </div>
                 <aside className='order-first flex min-w-0 flex-col gap-3 lg:order-none'>
                     <View name='server.power' />
                     <View name='server.stats' />
                 </aside>
+                <ConsoleQuickCommandsCard className='min-w-0 self-start' />
             </div>
             <Slot name='server.console.after' data={model.server} />
             {model.features.map((name) => (

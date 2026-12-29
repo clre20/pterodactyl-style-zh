@@ -17,6 +17,9 @@ const groupTitles = new Map<string, string>([
     ['schedule', __('schedule')],
     ['settings', __('settings')],
     ['activity', __('activity')],
+    // pterodactyl-style-zh
+    ['tools', __('tools', { context: 'permission' })],
+    ['minecraft', __('minecraft', { context: 'permission' })],
 ]);
 
 const descriptions = new Map<string, string>([
@@ -44,6 +47,60 @@ const descriptions = new Map<string, string>([
     ['schedule', __("Permissions that control a user's access to the schedule management for this server.")],
     ['settings', __("Permissions that control a user's access to the settings for this server.")],
     ['activity', __("Permissions that control a user's access to the server activity logs.")],
+    [
+        'tools',
+        __(
+            'Permissions for the extra server tools of this panel: quick commands, the startup command, switching the core and the contents of databases.'
+        ),
+    ],
+    [
+        'minecraft',
+        __(
+            'Permissions for the Minecraft page: players, mods and plugins, versions, the MOTD, settings and crash analysis.'
+        ),
+    ],
+    [
+        'tools.quick-commands',
+        __(
+            'Allows a user to add, change and remove the quick commands of the console. Pressing them only needs control.console.'
+        ),
+    ],
+    [
+        'tools.startup-command',
+        __(
+            'Allows a user to write the startup command of the server, where an administrator allows it. Also needs startup.update.'
+        ),
+    ],
+    [
+        'tools.switch-core',
+        __(
+            'Allows a user to move the server to another core (egg) an administrator grouped with it. Also needs settings.reinstall.'
+        ),
+    ],
+    [
+        'tools.database-browse',
+        __(
+            'Allows a user to see the tables and rows of the databases and download them. Also needs database.view_password.'
+        ),
+    ],
+    [
+        'tools.database-write',
+        __('Allows a user to run SQL on the databases and load SQL files into them. Also needs database.update.'),
+    ],
+    [
+        'minecraft.players',
+        __('Allows a user to manage the whitelist, operators and bans, and act on players who are online.'),
+    ],
+    [
+        'minecraft.addons',
+        __(
+            'Allows a user to install, turn on or off and delete mods and plugins. Also needs the file permissions for each action.'
+        ),
+    ],
+    ['minecraft.version', __('Allows a user to change the game version and install another server core.')],
+    ['minecraft.motd', __('Allows a user to design the MOTD shown in the multiplayer list.')],
+    ['minecraft.settings', __('Allows a user to change server.properties.')],
+    ['minecraft.crash', __('Allows a user to read the logs and crash reports and have them analysed.')],
     ['websocket.connect', __('Allows a user to connect to the websocket instance for a server to stream the console.')],
     ['control.console', __('Allows a user to send commands to the server instance via the console.')],
     ['control.start', __('Allows a user to start the server if it is stopped.')],
@@ -155,6 +212,17 @@ const keyLabels = new Map<string, string>([
     ['stop', __('stop')],
     ['update', __('update')],
     ['view_password', __('view_password')],
+    ['quick-commands', __('quick-commands')],
+    ['startup-command', __('startup-command')],
+    ['switch-core', __('switch-core')],
+    ['database-browse', __('database-browse')],
+    ['database-write', __('database-write')],
+    ['players', __('players')],
+    ['addons', __('addons')],
+    ['version', __('version')],
+    ['motd', __('motd')],
+    ['settings', __('settings', { context: 'permission' })],
+    ['crash', __('crash')],
 ]);
 
 /** A permission group's name for display, such as `control`. */

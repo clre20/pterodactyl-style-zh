@@ -1,4 +1,4 @@
-import { __, ServerContentBlock, ServerQuotaCards } from '@/sdk';
+import { __, ServerContentBlock, ServerQuotaCards, SwitchEggCard } from '@/sdk';
 import { View, type ViewProps } from '@/sdk/theme';
 
 export default function SettingsPage({ model, className }: ViewProps<'page.server.settings'>) {
@@ -16,6 +16,7 @@ export default function SettingsPage({ model, className }: ViewProps<'page.serve
                     <View name='server.reinstall' />
                 </div>
             </div>
+            <SwitchEggCard className='mt-6 md:mt-10' />
         </ServerContentBlock>
     );
 }

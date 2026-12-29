@@ -1,0 +1,72 @@
+/*
+ * The server tools of pterodactyl-style-zh: the Minecraft pixel font for the MOTD preview, and the
+ * motion of the new panels — they rise in, tabs change with a short fade, tiles give under a press.
+ * Everything follows prefers-reduced-motion through the motion tokens (assets/motion.css).
+ */
+
+/* Monocraft (SIL Open Font License 1.1, fonts/monocraft/OFL.txt): the game's lettering, for the MOTD preview. */
+@font-face {
+    font-family: 'Monocraft';
+    src: url('./fonts/monocraft/monocraft-regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Monocraft';
+    src: url('./fonts/monocraft/monocraft-bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* A panel that appears — a tab's content, a picked table, a result — rises into place. */
+[data-motion='panel'] {
+    animation: motion-rise var(--motion-spring-duration) var(--ease-spring) backwards;
+}
+
+/* Tiles and list rows of the tools give a little under a press. */
+.glass-panel :is(button, a):not(:disabled):not([aria-disabled='true']) {
+    transition-property: color, background-color, border-color, box-shadow, transform, translate, scale, opacity;
+}
+
+.glass-panel :is(button):not(:disabled):active {
+    scale: 0.97;
+}
+
+/* A quick command that was just sent glows once. */
+[data-ui='quick-commands-card'] [data-sent] {
+    animation: glass-sent 0.9s var(--ease-out, ease-out);
+}
+
+@keyframes glass-sent {
+    0% {
+        box-shadow: 0 0 0 0 var(--success);
+    }
+    100% {
+        box-shadow: 0 0 0 10px transparent;
+    }
+}
+
+/* The MOTD preview redraws as you type; its lines settle instead of jumping. */
+[data-ui='motd-preview'] span {
+    transition: color var(--motion-fast, 150ms) linear;
+}
+
+/* Progress bars of installs and uploads slide rather than jump. */
+.glass-panel [role='progressbar'] > div,
+.glass-panel .transition-\[width\] {
+    transition-timing-function: var(--ease-out, ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-motion='panel'],
+    [data-ui='quick-commands-card'] [data-sent] {
+        animation: none;
+    }
+
+    .glass-panel :is(button):not(:disabled):active {
+        scale: none;
+    }
+}

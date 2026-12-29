@@ -6,6 +6,7 @@ namespace Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft;
 
 use Pterodactyl\Enum\Permissions;
 use Pterodactyl\Http\Requests\Api\Client\ClientApiRequest;
+use Pterodactyl\Http\Requests\Api\Client\Servers\Glass\ChecksThemePermissions;
 use Pterodactyl\Models\Server;
 
 /**
@@ -14,6 +15,8 @@ use Pterodactyl\Models\Server;
  */
 abstract class MinecraftModeRequest extends ClientApiRequest
 {
+    use ChecksThemePermissions;
+
     public const string CONSOLE = 'console';
 
     public const string FILES = 'files';
@@ -22,6 +25,11 @@ abstract class MinecraftModeRequest extends ClientApiRequest
     {
         $server = $this->parameter('server', Server::class);
         $user = $this->user();
+
+        // pterodactyl-style-zh: changing the lists also needs minecraft.players.
+        if (! $this->holdsAny('minecraft.players')) {
+            return false;
+        }
 
         if ($this->input('mode') === self::FILES) {
             return $user->can(Permissions::FileReadContent->value, $server)

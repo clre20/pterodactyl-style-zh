@@ -8,6 +8,7 @@ import GeneralSettingsForm from '@/components/admin/settings/GeneralSettingsForm
 import LogoSettingsCard from '@/components/admin/settings/LogoSettingsCard';
 import MailSettingsForm from '@/components/admin/settings/MailSettingsForm';
 import QuotaSettingsForm from '@/components/admin/settings/QuotaSettingsForm';
+import IntegrationsCard from '@/components/glass/admin/IntegrationsCard';
 import SettingsTabButton from '@/components/admin/settings/SettingsTabButton';
 import SlidingIndicator from '@/components/elements/SlidingIndicator';
 import { httpErrorToHuman } from '@/api/http';
@@ -118,7 +119,12 @@ export default function SettingsContainer() {
                         </>
                     )}
                     {tab === 'mail' && <MailSettingsForm settings={settings} />}
-                    {tab === 'advanced' && <AdvancedSettingsForm settings={settings} />}
+                    {tab === 'advanced' && (
+                        <>
+                            <AdvancedSettingsForm settings={settings} />
+                            <IntegrationsCard className='mt-6' />
+                        </>
+                    )}
                     {tab === 'appearance' && <AppearanceSettingsForm />}
                     {tab === 'quotas' && <QuotaSettingsForm />}
                 </div>

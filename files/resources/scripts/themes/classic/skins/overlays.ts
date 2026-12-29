@@ -7,18 +7,20 @@ export const dialog = {
         'data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-(--motion-fast)',
     ].join(' '),
     viewport: 'fixed inset-0 overflow-y-auto z-50',
-    container: 'flex min-h-full items-center justify-center p-4 text-center',
+    // Phones get a sheet that rises from the bottom edge, where the thumb is; larger screens a centred panel.
+    container: 'flex min-h-full items-end justify-center p-0 text-center sm:items-center sm:p-4',
     root: [
-        'relative flex flex-col overflow-hidden bg-popover rounded-2xl max-w-xl w-full mx-auto shadow-lg text-left',
+        'relative flex flex-col overflow-hidden bg-popover rounded-t-2xl rounded-b-none sm:rounded-2xl max-w-xl w-full mx-auto shadow-lg text-left',
+        'pb-[env(safe-area-inset-bottom)] sm:pb-0',
         // Springs up from slightly small with a touch of overshoot, and settles straight back out on close.
         // Only the scale springs; the fade settles without overshoot so the panel never flickers.
-        'max-h-[calc(100dvh-2rem)] ring-1 ring-border',
+        'max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)] ring-1 ring-border',
         '[transition:opacity_var(--motion-base)_var(--ease-out),scale_var(--motion-spring-duration)_var(--ease-spring)]',
         'data-starting-style:opacity-0 data-starting-style:scale-[0.94]',
         'data-ending-style:opacity-0 data-ending-style:scale-[0.94]',
         'data-ending-style:[transition:opacity_var(--motion-fast)_var(--ease-out),scale_var(--motion-fast)_var(--ease-out)]',
     ].join(' '),
-    body: 'flex min-h-0 flex-1 overflow-y-auto p-6 pb-0',
+    body: 'flex min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 pb-0 sm:p-6 sm:pb-0',
     content: 'flex-1 min-w-0',
     header: 'flex items-center',
     heading: '',
@@ -28,7 +30,7 @@ export const dialog = {
     },
     description: 'mb-5 text-sm leading-relaxed text-muted-foreground',
     spacer: 'invisible h-6',
-    footer: 'px-6 py-3 bg-muted border-t border-border flex items-center justify-end space-x-3 rounded-b-2xl',
+    footer: 'px-4 py-3 sm:px-6 bg-muted border-t border-border flex flex-wrap items-center justify-end gap-2 sm:gap-3 sm:rounded-b-2xl',
     close: 'absolute right-0 top-0 m-4',
     closeButton: 'group w-8 h-8 p-0 inline-flex items-center justify-center',
     closeIcon: 'w-5 h-5 group-hover:rotate-90 transition-transform duration-100',

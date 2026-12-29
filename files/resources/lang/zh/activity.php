@@ -36,6 +36,7 @@ return [
         'api-key' => [
             'create' => '已建立新的 API 金鑰 :identifier',
             'delete' => '已刪除 API 金鑰 :identifier',
+            'scope' => '已設定 API 金鑰 :identifier 的權限範圍',
         ],
         'ssh-key' => [
             'create' => '已將 SSH 金鑰 :fingerprint 新增到帳戶',
@@ -50,6 +51,14 @@ return [
         'reinstall' => '已重新安裝伺服器',
         'console' => [
             'command' => '已在伺服器上執行「:command」',
+            'quick-commands' => '已更新快速指令（共 :count 個）',
+        ],
+        'minecraft' => [
+            'addon-install' => '已安裝 :file',
+            'addon-enable' => '已啟用 :file',
+            'addon-disable' => '已停用 :file',
+            'addon-delete' => '已刪除 :files',
+            'core-install' => '已安裝核心 :core :version（建置 :build）',
         ],
         'power' => [
             'start' => '已啟動伺服器',
@@ -73,6 +82,9 @@ return [
             'create' => '已建立新資料庫 :name',
             'rotate-password' => '已更換資料庫 :name 的密碼',
             'delete' => '已刪除資料庫 :name',
+            'query' => '已在資料庫 :name 執行 SQL',
+            'export' => '已下載資料庫 :name',
+            'import' => '已將 :file 匯入資料庫 :name',
         ],
         'file' => [
             'compress_one' => '已壓縮 :directory:files.0',
@@ -130,6 +142,10 @@ return [
         'startup' => [
             'edit' => '已將變數 :variable 從「:old」變更為「:new」',
             'image' => '已將伺服器的 Docker 映像檔從 :old 更新為 :new',
+            'command' => '已變更啟動指令',
+            'egg' => '已將核心從 :old 切換為 :new',
+            'custom-allow' => '已允許使用者自訂啟動指令',
+            'custom-deny' => '已停止允許使用者自訂啟動指令',
         ],
         'subuser' => [
             'create' => '已新增子使用者 :email',
@@ -138,10 +154,14 @@ return [
         ],
     ],
     'admin' => [
+        'settings' => [
+            'curseforge' => '已更新 CurseForge 整合設定',
+        ],
         'api-key' => [
             'create' => '已建立應用程式 API 金鑰 :identifier',
             'update' => '已更新應用程式 API 金鑰 :identifier',
             'delete' => '已刪除應用程式 API 金鑰 :identifier',
+            'theme-access' => '已更新應用程式 API 金鑰 :identifier 的主題功能權限',
         ],
         'database-host' => [
             'create' => '已建立資料庫主機 :name',

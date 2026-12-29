@@ -45,6 +45,11 @@ export default function ApiKeyCreate({ model, className }: ViewProps<'account.ap
                         'Leave blank to allow any IP address to use this API key, otherwise provide each IP address on a new line.'
                     )}
                 />
+                <p className='mt-4 text-xs leading-relaxed text-muted-foreground'>
+                    {__(
+                        'After creating it, use the limits button in the list to keep the key to some servers or permissions.'
+                    )}
+                </p>
                 <div className='flex justify-end mt-6'>
                     <Button type='submit' disabled={!model.canSubmit} isLoading={model.submitting}>
                         {__('Create')}

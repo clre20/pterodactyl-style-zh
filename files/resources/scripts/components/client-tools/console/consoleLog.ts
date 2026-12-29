@@ -1,6 +1,5 @@
 import type { Terminal } from 'ghostty-web';
 import { isString } from '@/lib/objects';
-import { isBoolean, readStored, writeStored } from '../storage';
 
 /**
  * A plain text copy of what the console terminal shows, for searching and downloading the output.
@@ -93,6 +92,8 @@ export const consoleLog = {
     },
     version: () => version,
     lines: (): readonly string[] => lines,
+    /** The text selected in the terminal, if any. */
+    selection: (): string => attached?.getSelection() ?? '',
     /** Clears the terminal and the copy; the server's own log is untouched. */
     clear() {
         if (attached) {
@@ -103,17 +104,6 @@ export const consoleLog = {
         }
     },
 };
-
-const HIGHLIGHT_KEY = 'panel:console:highlight';
-let highlight = readStored<boolean>(HIGHLIGHT_KEY, true, isBoolean);
-
-export const highlightEnabled = () => highlight;
-
-export function setHighlightEnabled(enabled: boolean) {
-    highlight = enabled;
-    writeStored(HIGHLIGHT_KEY, enabled);
-    notify();
-}
 
 // Only clear, case-sensitive log levels and markers count; progress text such as "[Working]" never does.
 const ERROR = /\b(?:ERROR|ERR|SEVERE|FATAL|CRITICAL)\b|\b\w*Exception\b|^Traceback \(|^panic: |^E: /;
@@ -138,57 +128,9 @@ const colourSegment = (segment: string): string => {
  * rewrites its line draws exactly as it does uncoloured.
  */
 export function highlightLine(line: string): string {
-    if (!highlight || line.includes('\u001b')) {
+    if (line.includes('\u001b')) {
         return line;
     }
 
     return line.includes('\r') ? line.split('\r').map(colourSegment).join('\r') : colourSegment(line);
-}
-
-/** Which output the console shows: everything, or only one kind of line. */
-export type ConsoleFilter = 'all' | 'warning' | 'error' | 'chat';
-
-let filter: ConsoleFilter = 'all';
-
-export const consoleFilter = {
-    get: (): ConsoleFilter => filter,
-    set(next: ConsoleFilter) {
-        if (next !== filter) {
-            filter = next;
-            notify();
-        }
-    },
-};
-
-export type ConsoleLineKind = 'info' | 'warning' | 'error' | 'trace' | 'chat';
-
-// A Minecraft chat line: "<name> message", after the log prefix and an optional "[Not Secure]" tag.
-const CHAT = /(?:^|\]: )(?:\[[^\]]+\] )?<[\w.§-]{1,32}> /;
-// Stack frames and the lines Python and Java print after an error.
-const TRACE = /^\s+\S|^Caused by: |^Traceback \(|^\w+(?:\.\w+)*(?:Error|Exception)(?::|$)/;
-
-/**
- * The kind of each line, for filtering and counting. The stack trace printed after an error belongs to
- * it, so one failure counts once. Chat lines are looked for only where `chat` is set (Minecraft).
- */
-export function classifyLines(lines: readonly string[], chat: boolean): ConsoleLineKind[] {
-    let previous: ConsoleLineKind = 'info';
-
-    return lines.map((line) => {
-        let kind: ConsoleLineKind = 'info';
-
-        if ((previous === 'error' || previous === 'trace') && TRACE.test(line)) {
-            kind = 'trace';
-        } else if (ERROR.test(line)) {
-            kind = 'error';
-        } else if (WARNING.test(line)) {
-            kind = 'warning';
-        } else if (chat && CHAT.test(line)) {
-            kind = 'chat';
-        }
-
-        previous = kind;
-
-        return kind;
-    });
 }

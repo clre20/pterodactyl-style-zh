@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useParams } from '@tanstack/react-router';
 import { relationshipAttributes } from '@/api/relationships';
 import {
     createServerDatabaseInput,
@@ -63,10 +64,18 @@ export interface ServerDatabasesModel {
     };
 }
 
+/** One database's contents (pterodactyl-style-zh). */
+export interface DatabaseExplorerPageModel {
+    /** The database, or null while the list loads or when it is not this server's. */
+    readonly database: ServerDatabaseItem | null;
+    readonly loading: boolean;
+}
+
 declare module '../registry' {
     interface ViewModels {
         'page.server.databases': PageStatusModel;
         'server.databases': ServerDatabasesModel;
+        'page.server.databases.explorer': DatabaseExplorerPageModel;
     }
 }
 
@@ -185,6 +194,21 @@ function useServerDatabasesModel(): ServerDatabasesModel {
     ]);
 }
 
+function useDatabaseExplorerModel(): DatabaseExplorerPageModel {
+    const { query } = useDatabasesQuery();
+    const databaseId = useParams({
+        strict: false,
+        select: (params) => ('databaseId' in params ? String(params.databaseId) : ''),
+    });
+    const listed = query.data?.data ?? noDatabases;
+
+    return useMemo(() => {
+        const found = listed.find(({ attributes }) => attributes.id === databaseId);
+
+        return { database: found ? databaseItem(found) : null, loading: query.isLoading };
+    }, [listed, databaseId, query.isLoading]);
+}
+
 const resolved = async () => {};
 
 const database = (name: string, options: Partial<ServerDatabaseItem> = {}): ServerDatabaseItem => ({
@@ -212,6 +236,14 @@ const databasesFixture = (options: Partial<ServerDatabasesModel> = {}): ServerDa
 });
 
 implementViews({
+    'page.server.databases.explorer': {
+        use: useDatabaseExplorerModel,
+        fixtures: {
+            database: () => ({ database: database('survival'), loading: false }),
+            loading: () => ({ database: null, loading: true }),
+            missing: () => ({ database: null, loading: false }),
+        },
+    },
     'page.server.databases': {
         use: useDatabasesPageModel,
         fixtures: pageStatusFixtures,

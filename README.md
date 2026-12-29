@@ -8,11 +8,21 @@
 
 [English](#english)
 
-| 伺服器列表 | 主控台 |
+| 伺服器列表 | 主控台與快速指令 |
 | --- | --- |
 | ![伺服器列表](docs/screenshots/dashboard.png) | ![主控台](docs/screenshots/console.png) |
+| **Minecraft：伺服器核心** | **Minecraft：模組與插件** |
+| ![伺服器核心](docs/screenshots/minecraft-core.png) | ![模組與插件](docs/screenshots/minecraft-addons.png) |
+| **Minecraft：MOTD 設計** | **Minecraft：崩潰分析** |
+| ![MOTD 設計](docs/screenshots/minecraft-motd.png) | ![崩潰分析](docs/screenshots/minecraft-crash.png) |
+| **資料庫內容** | **API 金鑰權限範圍** |
+| ![資料庫](docs/screenshots/database.png) | ![權限範圍](docs/screenshots/api-scope.png) |
 | **用量統計** | **管理後台總覽** |
 | ![用量統計](docs/screenshots/admin-usage.png) | ![管理後台](docs/screenshots/admin-overview.png) |
+
+| 手機：主控台 | 手機：伺服器核心 | 手機：伺服器列表 |
+| --- | --- | --- |
+| ![手機主控台](docs/screenshots/mobile-console.png) | ![手機伺服器核心](docs/screenshots/mobile-minecraft.png) | ![手機伺服器列表](docs/screenshots/mobile-dashboard.png) |
 
 ## 特色
 
@@ -27,8 +37,21 @@
 - **伺服器圖示**：依照伺服器使用的蛋自動選擇（Minecraft、GPU / AI、遊戲、資料庫、網站、程式），也可以自訂 Font Awesome 圖示與顏色
 - **伺服器列表工具**：釘選常用伺服器、依節點分組、清單／卡片兩種檢視、即時篩選；每台伺服器附即時走勢線，可各自切換顯示處理器、記憶體或網路（上傳與下載各一條線）
 - **主控台**：終端機在左，右側即時顯示處理器、記憶體、網路、磁碟。數字以計數方式滾動到新數值（增加往上、減少往下），處理器、記憶體與磁碟附上限比例線，每項都有平滑捲動的用量線，網路刻度隨流量浮動；接近上限時變成警告色。連線位址一鍵複製；手機上資源卡片排在終端機上方
-- **主控台工具**：輸出可切換「全部／警告／錯誤／聊天」並顯示各類數量（聊天只在 Minecraft 伺服器出現，錯誤的堆疊追蹤會算在同一筆），快捷指令放在指令列旁，另有指令歷史、搜尋輸出、錯誤與警告自動上色、下載紀錄、清除畫面
-- **Minecraft 分頁**：線上玩家與踢出、白名單／管理員／封鎖名單管理（伺服器停止時也能修改）、以表單（列出全部設定並附中文說明）或文字編輯 `server.properties`（只在 Minecraft 伺服器顯示）
+- **主控台工具**：字體縮放、複製選取的文字或全部輸出、展開成整個視窗（按 Esc 收回），另有指令歷史、搜尋輸出、錯誤與警告自動上色、下載紀錄、清除畫面
+- **快速指令（新）**：獨立成主控台旁的卡片，可新增、編輯、排序、刪除；一個按鈕可以放多行指令依序送出，也可以設定「執行前詢問」。快速指令存在伺服器上，換裝置、其他子使用者看到的都一樣
+- **Minecraft 分頁**（只在 Minecraft 伺服器顯示）：
+  - **伺服器核心（新）**：列出 [MCJars](https://mcjars.app) 提供的所有核心（Vanilla、Paper、Purpur、Folia、Fabric、Forge、NeoForge、Quilt、Velocity、BungeeCord、Mohist、Arclight、Leaf、Limbo… 共數十種），自動偵測目前的核心與版本並建議要裝的版本，以下拉選單篩選版本與組建後一鍵安裝；需要不同 Java 版本時自動切換 Docker 映像
+  - **模組與插件（新）**：列出已安裝的檔案，可啟用／停用、上傳、刪除（插件可一併刪除設定資料夾）；從 Modrinth 與 CurseForge 搜尋並安裝，會依伺服器的核心與版本篩選並建議最適合的檔案
+  - **MOTD 設計（新）**：顏色與格式按鈕、仿遊戲多人遊戲清單的即時預覽（含像素字型與伺服器圖示）、範本，以及上傳任意圖片自動裁成 64×64 的伺服器圖示
+  - **崩潰分析（新）**：讀取崩潰報告、日誌或目前的主控台，用白話說明可能的原因（Java 版本不符、記憶體不足、缺少或衝突的模組、連接埠被占用、伺服器卡住…）與解決方法，並列出可疑的模組
+  - **玩家管理**：線上玩家與踢出、白名單／管理員／封鎖名單（伺服器停止時也能修改；指令一律加上 `minecraft:` 前綴，不會被插件的同名指令攔截）
+  - **設定**：以表單（列出全部設定並附中文說明）或文字編輯 `server.properties`
+- **資料庫內容（新）**：在「資料庫」頁直接檢視每個資料表的資料與結構（可排序、分頁、點一格看完整內容）、執行 SQL、下載成 `.sql`、上傳 `.sql` 匯入或覆蓋
+- **自訂啟動指令（新）**：管理員可針對單一伺服器開放使用者修改啟動指令；編輯器旁列出所有 `{{變數}}`，點一下就插入，並即時顯示實際執行的指令，隨時可改回蛋的預設值
+- **切換核心（新）**：在伺服器「設定」頁切換到同標籤的其他蛋（例如 Paper ↔ Fabric ↔ Forge），可保留變數並自動重新安裝
+- **API 金鑰權限範圍（新）**：帳戶的 API 金鑰可限制只能用在部分伺服器、只能使用部分權限（細到單一動作）；應用程式金鑰可分別設定主題各項管理功能的讀寫權限。子使用者也多了 `tools.*` 與 `minecraft.*` 權限。詳見〈[API 文件](docs/API.md)〉
+- **活動紀錄顯示 API 金鑰**：用 API 金鑰做的動作會顯示是哪一把金鑰（說明與識別碼）
+- **手機最佳化（新）**：較大的按鈕與點擊範圍、輸入文字時 iOS 不會自動放大畫面、伺服器分頁固定在容易按到的位置、對話框改成由下往上滑出，並減少特效以節省效能與電量
 - **上傳與解壓縮遇到同名檔案會先詢問**：每個檔案都能各自選擇「覆蓋」、「都保留」（新檔案自動改名為 `檔名 (1).副檔名`）或「略過」，也可以一鍵全部套用。解壓縮時已存在的資料夾會合併，只詢問裡面重複的檔案
 - **自助建立伺服器（額度制）**：管理員給每位使用者一份額度，使用者在額度內自己建立、調整與刪除伺服器，適合免費託管
 - **外觀設定**：在「系統設定 → 外觀」修改主題色、頁面與登入頁背景、登入頁副標題、頁尾文字，不必重新編譯
@@ -76,7 +99,7 @@
 sudo bash ~/pterodactyl-style-zh/restore.sh /var/www/pterodactyl-backup-日期時間.tar.gz /var/www/pterodactyl
 ```
 
-還原會一併移除本主題建立的資料表（額度、用量統計）與外觀設定。
+還原會一併移除本主題建立的資料表（額度、用量統計、伺服器選項、API 金鑰權限範圍）與主題的所有設定。
 
 ## 自訂外觀
 
@@ -146,6 +169,27 @@ sudo bash pterodactyl-style-zh/node/install.sh
 - 停權、轉移中、節點維護中、還原備份中的伺服器不能調整或刪除。
 - 不需要修改 Wings。額度存在資料表 `glass_quotas`，安裝時自動建立，還原時移除。
 
+### Minecraft 工具
+
+- **CurseForge**：管理後台 →「系統設定」→「進階」→「整合」填入 [CurseForge API 金鑰](https://console.curseforge.com/)。**沒有填就不會使用 CurseForge**，模組與插件頁面只會顯示 Modrinth。
+- **伺服器核心**：更換前要先停止伺服器。新的 jar 會取代啟動指令使用的那個檔案，世界、插件與模組都會保留；請先備份，並讓世界維持在相同或更新的版本。需要較新的 Java 時，會從蛋提供的 Docker 映像中自動換成對應版本，蛋沒有該版本時會提示請管理員處理。
+- 核心清單、模組與插件的資料都由面板主機向 MCJars、Modrinth、CurseForge 查詢並暫存，檔案則由 Wings 直接下載到伺服器。
+- 子使用者可以分別給予 `minecraft.players`、`minecraft.addons`、`minecraft.version`、`minecraft.motd`、`minecraft.settings`、`minecraft.crash` 權限；沒有權限的分頁會自動隱藏。
+
+### 自訂啟動指令
+
+管理後台 →「伺服器」→ 選一台伺服器 →「啟動設定」→「使用者自訂啟動指令」開啟後，伺服器擁有者（以及有 `startup.update` 與 `tools.startup-command` 權限的子使用者）就能在「啟動設定」頁修改啟動指令。預設關閉。
+
+### 切換核心
+
+在管理後台 →「蛋」為蛋加上相同的**標籤**（例如把 Paper、Fabric、Forge 都標上「Minecraft」），使用者就能在伺服器的「設定」頁互相切換。切換需要 `settings.reinstall` 與 `tools.switch-core` 權限，預設會保留同名變數並重新安裝。
+
+### API 金鑰權限範圍
+
+- **帳戶的 API 金鑰**：「帳戶設定」→「API 金鑰」→ 金鑰旁的「權限範圍」，可選只能使用哪些伺服器、在這些伺服器上能做哪些事。金鑰永遠不會超過擁有者本身的權限；被限制的金鑰不能使用管理後台 API，也不能修改自己的範圍。
+- **應用程式金鑰**：管理後台 →「API 金鑰」建立或編輯時的「主題功能」，分別設定用量統計、額度、外觀、伺服器選項的「無／讀取／讀取與寫入」。
+- 完整的端點、參數與範例請見 **[API 文件](docs/API.md)**（[English](docs/API.en.md)）。
+
 ### 伺服器圖示
 
 管理後台 →「蛋」→ 選一個蛋 →「設定」分頁的「伺服器圖示」。輸入 [Font Awesome Free](https://fontawesome.com/search?o=r&m=free) 的圖示名稱（例如 `cube`、`dragon`、`fa-brands fa-discord`），或直接貼上該網站複製的程式碼，也可以另外指定顏色。留空則由面板依蛋的內容自動選擇。
@@ -153,7 +197,8 @@ sudo bash pterodactyl-style-zh/node/install.sh
 ## 注意事項
 
 - **Minecraft 線上玩家**是由面板主機直接連到遊戲連接埠查詢的。面板主機連不到遊戲連接埠時（防火牆、內網位址），人數不會顯示，其餘功能不受影響。伺服器運作中時，名單是透過主控台指令修改；停止時則直接寫入名單檔案，此時新增正版玩家需要面板主機能連到 `api.mojang.com` 查詢 UUID。
-- 釘選的伺服器、檢視方式、走勢線顯示項目與快速指令儲存在各自的瀏覽器中，換裝置需要重新設定。
+- 釘選的伺服器、檢視方式、走勢線顯示項目與主控台字體大小儲存在各自的瀏覽器中，換裝置需要重新設定；快速指令存在伺服器上（舊版存在瀏覽器裡的快速指令，第一次開啟時會自動搬到伺服器）。
+- **資料庫內容**是由面板主機直接連到資料庫主機。匯入 `.sql` 前請先下載備份；勾選「覆蓋」會先刪除所有資料表。執行 SQL 與匯入會記錄在活動紀錄。
 - **升級 Pterodactyl 前請先還原。** 面板升級會覆蓋這些修改；升級後請確認本主題是否已支援新版本。
 - 本主題直接修改內建的 classic 主題；在「主題」頁啟用其他主題時，外觀會改由該主題決定，翻譯與功能仍然有效。
 - 主題的樣式與程式檔網址會自動加上版本，使用 Cloudflare 時不需要手動清除快取。請不要對面板頁面本身設定「Cache Everything」之類的快取規則，否則瀏覽器拿不到新版頁面。
@@ -163,15 +208,16 @@ sudo bash pterodactyl-style-zh/node/install.sh
 
 | 路徑 | 內容 |
 | --- | --- |
-| `app/` | 語言切換 API、用量統計、管理後台總覽、外觀設定、額度與自助建立伺服器、Minecraft 狀態查詢、同名檔案處理、伺服器圖示、郵件語言 |
+| `app/` | 語言切換 API、用量統計、管理後台總覽、外觀設定、額度與自助建立伺服器、Minecraft 工具（核心、模組與插件、MOTD、崩潰分析、玩家）、快速指令、自訂啟動指令、切換核心、資料庫內容、API 金鑰權限範圍、同名檔案處理、伺服器圖示、郵件語言 |
 | `config/usage.php` | 用量統計的預設保留天數 |
-| `database/migrations/` | 用量統計資料表（含節點溫度）、額度資料表 `glass_quotas`、蛋的圖示欄位 |
+| `database/migrations/` | 用量統計資料表（含節點溫度）、額度資料表 `glass_quotas`、伺服器選項 `glass_server_options`、API 金鑰權限範圍 `glass_api_key_scopes`、蛋的圖示欄位 |
 | `resources/views/` | 郵件樣板與錯誤頁 |
 | `resources/lang/zh*` | 後端翻譯 |
 | `resources/scripts/` | 前端原始碼（介面翻譯在 `locales/zh/*.json`） |
 | `routes/` | 新增的路由 |
 | `packages/sdk/` | 主題色彩與字型設定 |
 | `public/assets/` | 已編譯的前端 |
+| `docs/` | [API 文件](docs/API.md)與截圖 |
 
 ### 自行編譯前端
 
@@ -210,5 +256,17 @@ The installer backs up every file it replaces and prints a restore command when 
 **Host monitoring:** Wings has no host-level usage API, so run `sudo bash pterodactyl-style-zh/node/install.sh` on every node. It installs `wings-hoststats.service`, which starts and stops with Wings and pushes per-core CPU, memory, disk, CPU temperature, load, CPU model and uptime to the panel every 10 seconds using the URL and token in `/etc/pterodactyl/config.yml`. Remove it with `node/uninstall.sh`.
 
 **Self-service servers:** turn them on under **Admin → Settings → Quotas**, set a default quota (servers, CPU, memory, disk, databases, backups, extra ports, allowed nodes and eggs) and per-user quotas on each user's page. Users then create, resize and delete their own servers within it. No Wings changes are needed.
+
+**Console and quick commands:** the console has text zoom, copying, and a full-window mode. Quick commands sit in their own card beside it; they can be edited and reordered, hold several lines, ask before running, and are stored with the server so every device and subuser sees the same ones.
+
+**Minecraft tools** (Minecraft servers only): install any core [MCJars](https://mcjars.app) offers — Vanilla, Paper, Purpur, Folia, Fabric, Forge, NeoForge, Quilt, Velocity, proxies, hybrids and limbos — with the current core and version detected and a version suggested, switching the Java image when needed; manage mods and plugins and install them from Modrinth or CurseForge (CurseForge appears once an API key is entered under **Admin → Settings → Advanced → Integrations**); design the MOTD with a preview drawn like the multiplayer list and set the server icon; have crash reports and logs explained in plain words; manage players and `server.properties`.
+
+**Databases:** browse tables and rows, run SQL, download a `.sql` dump and import or overwrite from one.
+
+**Startup and core:** an administrator can let a server's users write their own startup command (Admin → Servers → Startup), with every `{{VARIABLE}}` listed beside the editor. Eggs that share a tag can be switched between on the server's Settings page.
+
+**API key scopes:** account keys can be limited to some servers and some permissions; application keys get read or write access to each of the theme's admin features. Subusers gain `tools.*` and `minecraft.*` permissions, and the activity log shows which key took an action. See the **[API reference](docs/API.en.md)**.
+
+**Phones:** larger tap targets, inputs that do not make iOS zoom in, server tabs kept within reach, dialogs that slide up from the bottom, and lighter effects for speed and battery.
 
 Licensed under the MIT License. Based on Pterodactyl Panel (MIT). Not affiliated with the Pterodactyl project.

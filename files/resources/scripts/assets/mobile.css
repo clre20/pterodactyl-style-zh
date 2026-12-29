@@ -1,0 +1,83 @@
+/*
+ * Phones and tablets (pterodactyl-style-zh): larger targets, text that does not make iOS zoom in,
+ * the server tabs kept in reach, and less work for the GPU and battery.
+ */
+
+/* Touch screens ------------------------------------------------------------------------------------ */
+
+@media (hover: none) and (pointer: coarse) {
+    /* No grey flash on tap, and no wait for a double-tap zoom before a button reacts. */
+    a,
+    button,
+    [role='button'],
+    [role='tab'],
+    label,
+    summary {
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+
+    /* iOS zooms the page into any field with text under 16px; keep fields at 16px on touch screens. */
+    input:not([type='checkbox']):not([type='radio']):not([type='range']),
+    select,
+    textarea {
+        font-size: max(16px, 1em);
+    }
+
+    /* The colour glow drifts forever; on a phone it only costs battery. */
+    .dark body::before {
+        animation: none !important;
+        will-change: auto !important;
+    }
+
+    /* Scrolling areas inside the page end there instead of dragging the page along. */
+    [data-ui='console-filtered'],
+    [data-ui='database-explorer'] .overflow-auto {
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+/* Narrow screens ----------------------------------------------------------------------------------- */
+
+@media (max-width: 1023px) {
+    /* The server's tabs stay under the thumb while the page scrolls. */
+    .glass-subnav {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background-color: var(--background);
+    }
+
+    /* Bigger tabs, easier to hit. */
+    .glass-subnav > div > a,
+    .glass-subnav > div > div {
+        padding-block: 0.85rem;
+    }
+}
+
+@media (max-width: 639px) {
+    /* The page clears the home indicator and rounded corners on phones that have them. */
+    body {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Long names and paths wrap instead of pushing the page sideways. */
+    main h1,
+    main h2,
+    main h3 {
+        overflow-wrap: anywhere;
+    }
+
+    /* Long lists stop staggering after the first few: on a phone the later ones are off screen anyway. */
+    [data-motion='stagger'] > :nth-child(n + 7) {
+        animation-delay: 0s !important;
+    }
+}
+
+/* Less motion for those who ask for it, everywhere. */
+@media (prefers-reduced-motion: reduce) {
+    [data-ui='quick-commands-card'] button {
+        transition: none;
+    }
+}

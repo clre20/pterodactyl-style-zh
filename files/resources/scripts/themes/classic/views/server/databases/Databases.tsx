@@ -5,6 +5,7 @@ import {
     actionsColumn,
     Button,
     CopyOnClick,
+    DatabaseBrowseAction,
     DeleteAction,
     Dialog,
     Empty,
@@ -246,6 +247,7 @@ function ConnectionDialog({ model, database, open, onClose }: DatabaseDialogProp
 function DatabaseActions({ model, database }: { model: ServerDatabasesModel; database: ServerDatabaseItem }) {
     return (
         <RowActions>
+            <DatabaseBrowseAction databaseId={database.id} name={database.name} />
             <Dialog.Trigger
                 trigger={({ onClick }) => (
                     <RowActionButton
@@ -319,7 +321,7 @@ function databaseColumns(model: ServerDatabasesModel): TableColumn<ServerDatabas
             headerClassName: 'hidden xl:table-cell',
             cellClassName: 'hidden xl:table-cell',
         },
-        actionsColumn(2, (database) => <DatabaseActions model={model} database={database} />),
+        actionsColumn(3, (database) => <DatabaseActions model={model} database={database} />),
     ];
 }
 

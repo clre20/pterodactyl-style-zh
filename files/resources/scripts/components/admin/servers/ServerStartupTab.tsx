@@ -18,6 +18,7 @@ import { useServerDetail } from '@/components/admin/servers/useServerDetail';
 import TagCheckAlert from '@/components/admin/tags/TagCheckAlert';
 import { tagCheckError, type TagCheckMeta } from '@/components/admin/tags/helpers';
 import TitledGreyBox from '@/components/elements/TitledGreyBox';
+import ServerCustomStartupCard from '@/components/glass/admin/ServerCustomStartupCard';
 import Label from '@/components/elements/Label';
 import Code from '@/components/elements/Code';
 import { TextInput } from '@/components/form/controls';
@@ -380,5 +381,10 @@ export default function ServerStartupTab() {
         );
     }
 
-    return <ServerStartupTabContent key={server.attributes.id} server={server} />;
+    return (
+        <>
+            <ServerCustomStartupCard serverId={server.attributes.id} className='mb-6' />
+            <ServerStartupTabContent key={server.attributes.id} server={server} />
+        </>
+    );
 }

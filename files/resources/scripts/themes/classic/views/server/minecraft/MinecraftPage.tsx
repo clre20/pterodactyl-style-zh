@@ -4,11 +4,15 @@ import {
     Box,
     Crown,
     FileText,
+    Layers,
     ListChecks,
+    Package,
     RotateCw,
+    SearchCheck,
     SlidersHorizontal,
     UserPlus,
     Users,
+    Wand2,
     X,
     type LucideIcon,
 } from 'lucide-react';
@@ -26,7 +30,13 @@ import {
     EmptyTitle,
     Input,
     isValidPlayerName,
+    MinecraftAddons,
+    MinecraftCrashAnalyzer,
+    MinecraftMotdDesigner,
+    MinecraftPlayerActions,
+    MinecraftVersionPanel,
     parseProperties,
+    PlayerHead,
     propertyFormGroups,
     Select,
     Spinner,
@@ -34,6 +44,8 @@ import {
     Switch,
     TextArea,
     TitledGreyBox,
+    useMinecraftServer,
+    usePermissions,
     type MinecraftProperties,
     type MinecraftPropertyField,
 } from '@/sdk';
@@ -91,18 +103,23 @@ function StatusCard({ model }: Props) {
                         {status.players.sample.map((player) => (
                             <li
                                 key={player}
-                                className='flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-sm'
+                                className='flex items-center gap-2.5 rounded-md bg-muted py-1.5 pr-1.5 pl-2 text-sm'
                             >
-                                <span className='size-2 flex-none rounded-full bg-success' aria-hidden />
+                                <PlayerHead name={player} className='size-7' />
                                 <span className='min-w-0 flex-1 truncate font-mono'>{player}</span>
+                                <span className='size-2 flex-none rounded-full bg-success' aria-hidden />
                                 {canKick && isValidPlayerName(player) && (
-                                    <Button.Text
-                                        size='xsmall'
-                                        disabled={kicking}
-                                        onClick={() => track(model.actions.kick(player))}
-                                    >
-                                        {__('Kick')}
-                                    </Button.Text>
+                                    <>
+                                        <Button.Text
+                                            size='xsmall'
+                                            disabled={kicking}
+                                            onClick={() => track(model.actions.kick(player))}
+                                            className='hidden sm:inline-flex'
+                                        >
+                                            {__('Kick')}
+                                        </Button.Text>
+                                        <MinecraftPlayerActions name={player} />
+                                    </>
                                 )}
                             </li>
                         ))}
@@ -202,6 +219,7 @@ function PlayerList({ model, list, canManage, busy, track }: PlayerListProps) {
 
                 return (
                     <li key={entry.name} className='flex items-center gap-3 rounded-md bg-muted px-3 py-2'>
+                        <PlayerHead name={entry.name} className='size-7' />
                         <span className='min-w-0 flex-1'>
                             <span className='block truncate font-mono text-sm'>{entry.name}</span>
                             {detail && <span className='block truncate text-xs text-muted-foreground'>{detail}</span>}
@@ -614,7 +632,6 @@ function PropertiesCard(props: DraftProps) {
 
     return (
         <TitledGreyBox
-            className='mt-4'
             icon={SlidersHorizontal}
             title={
                 <span>
@@ -629,8 +646,86 @@ function PropertiesCard(props: DraftProps) {
     );
 }
 
+type MinecraftTab = 'players' | 'addons' | 'version' | 'motd' | 'settings' | 'crash';
+
+/** Each tab shows for those who hold its Minecraft permission (Subusers → minecraft.*). */
+const TABS: readonly { key: MinecraftTab; icon: LucideIcon; label: () => string; permission: string }[] = [
+    { key: 'players', icon: Users, label: () => __('Players'), permission: 'minecraft.players' },
+    { key: 'addons', icon: Package, label: () => __('Mods & Plugins'), permission: 'minecraft.addons' },
+    { key: 'version', icon: Layers, label: () => __('Version & Core'), permission: 'minecraft.version' },
+    { key: 'motd', icon: Wand2, label: () => __('MOTD'), permission: 'minecraft.motd' },
+    { key: 'settings', icon: SlidersHorizontal, label: () => __('Settings'), permission: 'minecraft.settings' },
+    { key: 'crash', icon: SearchCheck, label: () => __('Crash Analysis'), permission: 'minecraft.crash' },
+];
+
+const TAB_KEY = 'panel:minecraft:tab';
+
+const isTab = (value: string | null): value is MinecraftTab => TABS.some((tab) => tab.key === value);
+
+function readTab(): MinecraftTab {
+    try {
+        const stored = sessionStorage.getItem(TAB_KEY);
+
+        return isTab(stored) ? stored : 'players';
+    } catch {
+        return 'players';
+    }
+}
+
+/** The tools in tabs; on phones the tab bar scrolls sideways. */
+function MinecraftTabs({
+    tabs,
+    tab,
+    setTab,
+}: {
+    tabs: typeof TABS;
+    tab: MinecraftTab;
+    setTab: (tab: MinecraftTab) => void;
+}) {
+    return (
+        <div
+            role='tablist'
+            aria-label={__('Minecraft')}
+            className='mb-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap'
+        >
+            {tabs.map(({ key, icon: Icon, label }) => (
+                <button
+                    key={key}
+                    type='button'
+                    role='tab'
+                    aria-selected={tab === key}
+                    onClick={() => setTab(key)}
+                    className={cn(
+                        'inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm transition-colors',
+                        tab === key
+                            ? 'border-primary/60 bg-primary/15 text-foreground'
+                            : 'border-border bg-card/60 text-muted-foreground hover:text-foreground'
+                    )}
+                >
+                    <Icon aria-hidden className='size-4' />
+                    {label()}
+                </button>
+            ))}
+        </div>
+    );
+}
+
 export default function MinecraftPage({ model, className }: ViewProps<'page.server.minecraft'>) {
     const [draft, setDraft] = useState<string | null>(null);
+    const [stored, setTabState] = useState<MinecraftTab>(readTab);
+    const info = useMinecraftServer();
+    const allowed = usePermissions(TABS.map((entry) => entry.permission));
+    const tabs = TABS.filter((_, index) => allowed[index]);
+    const tab = tabs.some((entry) => entry.key === stored) ? stored : (tabs[0]?.key ?? stored);
+
+    const setTab = (next: MinecraftTab) => {
+        setTabState(next);
+        try {
+            sessionStorage.setItem(TAB_KEY, next);
+        } catch {
+            // Only remembered while the page is open.
+        }
+    };
 
     if (!model.isMinecraft) {
         return (
@@ -652,11 +747,36 @@ export default function MinecraftPage({ model, className }: ViewProps<'page.serv
 
     return (
         <ServerContentBlock title={__('Minecraft')} className={className}>
-            <div className='grid grid-cols-1 gap-4 lg:grid-cols-3'>
-                <StatusCard model={model} />
-                <PlayersCard model={model} draft={draft} setDraft={setDraft} />
-            </div>
-            <PropertiesCard model={model} draft={draft} setDraft={setDraft} />
+            {tabs.length === 0 ? (
+                <Empty>
+                    <EmptyHeader>
+                        <EmptyMedia variant='icon'>
+                            <Box />
+                        </EmptyMedia>
+                        <EmptyTitle>{__('No Minecraft tools for you here')}</EmptyTitle>
+                        <EmptyDescription>
+                            {__('The server owner has not given you any of the Minecraft permissions.')}
+                        </EmptyDescription>
+                    </EmptyHeader>
+                </Empty>
+            ) : (
+                <MinecraftTabs tabs={tabs} tab={tab} setTab={setTab} />
+            )}
+            {tabs.length > 0 && tab === 'players' && (
+                <div key='players' data-motion='panel' className='grid grid-cols-1 gap-4 lg:grid-cols-3'>
+                    <StatusCard model={model} />
+                    <PlayersCard model={model} draft={draft} setDraft={setDraft} />
+                </div>
+            )}
+            {tabs.length > 0 && tab !== 'players' && (
+                <div key={tab} data-motion='panel'>
+                    {tab === 'addons' && <MinecraftAddons info={info} />}
+                    {tab === 'version' && <MinecraftVersionPanel info={info} />}
+                    {tab === 'motd' && <MinecraftMotdDesigner model={model} />}
+                    {tab === 'settings' && <PropertiesCard model={model} draft={draft} setDraft={setDraft} />}
+                    {tab === 'crash' && <MinecraftCrashAnalyzer uuid={info.uuid} />}
+                </div>
+            )}
         </ServerContentBlock>
     );
 }

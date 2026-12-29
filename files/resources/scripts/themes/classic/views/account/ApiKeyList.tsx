@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import {
+    ApiKeyScopeAction,
+    ApiKeyScopeSummary,
     Code,
     ContentBox,
     DeleteAction,
@@ -43,6 +45,13 @@ const apiKeyColumns = (onDelete: (identifier: string) => void): TableColumn<ApiK
         cellClassName: 'hidden md:table-cell',
     },
     {
+        id: 'scope',
+        label: __('May do'),
+        cell: (key) => <ApiKeyScopeSummary identifier={key.identifier} />,
+        headerClassName: 'hidden sm:table-cell',
+        cellClassName: 'hidden sm:table-cell',
+    },
+    {
         id: 'last_used_at',
         label: __('Last used'),
         sortValue: (key) => key.lastUsedAt,
@@ -59,14 +68,15 @@ const apiKeyColumns = (onDelete: (identifier: string) => void): TableColumn<ApiK
         label: <span className='sr-only'>{__('Actions')}</span>,
         cell: (key) => (
             <RowActions>
+                <ApiKeyScopeAction identifier={key.identifier} name={key.description} />
                 <DeleteAction
                     aria-label={__('Delete {{name}} API key', { name: key.description })}
                     onClick={() => onDelete(key.identifier)}
                 />
             </RowActions>
         ),
-        headerClassName: 'w-14 text-right',
-        cellClassName: 'w-14 text-right',
+        headerClassName: 'w-24 text-right',
+        cellClassName: 'w-24 text-right',
     },
 ];
 

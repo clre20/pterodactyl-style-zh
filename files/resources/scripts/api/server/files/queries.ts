@@ -179,7 +179,7 @@ const getFileDownloadUrl = async (uuid: string, file: string): Promise<string> =
     return response.data.attributes.url;
 };
 
-const getFileUploadUrl = async (uuid: string, signal?: AbortSignal): Promise<string> => {
+export const getFileUploadUrl = async (uuid: string, signal?: AbortSignal): Promise<string> => {
     const response = await clientGetFileUploadUrl({ path: { server_uuid: uuid }, signal });
 
     return response.data.attributes.url;

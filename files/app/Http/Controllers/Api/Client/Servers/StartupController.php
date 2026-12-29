@@ -10,13 +10,17 @@ use Knuckles\Scribe\Attributes\Response as ScribeResponse;
 use Knuckles\Scribe\Attributes\Subgroup;
 use Pterodactyl\Contracts\Servers\UpdatesServerVariable;
 use Pterodactyl\Extensions\Scribe\Attributes\ResponseFromResource;
+use Pterodactyl\Facades\Activity;
 use Pterodactyl\Http\Controllers\Api\Client\ClientApiController;
+use Pterodactyl\Http\Requests\Api\Client\Servers\Glass\UpdateStartupCommandRequest;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Startup\GetStartupRequest;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Startup\UpdateStartupVariableRequest;
 use Pterodactyl\Http\Resources\Api\ApiResourceCollection;
 use Pterodactyl\Http\Resources\Api\Client\EggVariableResource;
 use Pterodactyl\Models\EggVariable;
 use Pterodactyl\Models\Server;
+use Pterodactyl\Services\Servers\ServerOptions;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use UnexpectedValueException;
 
@@ -48,7 +52,42 @@ class StartupController extends ClientApiController
             'startup_command' => $startup,
             'docker_images' => $egg->docker_images,
             'raw_startup_command' => $server->startup,
+            'custom_startup' => $this->customStartup($server),
         ]);
+    }
+
+    /**
+     * Writes the server's own startup command (pterodactyl-style-zh), which an administrator
+     * allows per server. Null or an empty command puts the egg's default back. Wings reads the
+     * command when the server next starts.
+     *
+     * @return array{object: string, attributes: array<string, mixed>}
+     */
+    public function command(UpdateStartupCommandRequest $request, Server $server): array
+    {
+        throw_unless(ServerOptions::customStartupAllowed($server), AccessDeniedHttpException::class, __('An administrator has not allowed a custom startup command on this server.'));
+
+        $egg = $server->egg ?? throw new UnexpectedValueException('The server does not have an egg relationship.');
+        $startup = mb_trim(str_replace(["\r\n", "\r"], "\n", $request->string('startup')->toString()));
+        $startup = $startup === '' ? (string) $egg->startup : $startup;
+
+        throw_if(str_contains($startup, "\0"), BadRequestHttpException::class, __('The startup command cannot contain binary data.'));
+
+        $previous = $server->startup;
+        $server->forceFill(['startup' => $startup])->save();
+
+        Activity::event('server:startup.command')
+            ->property(['old' => $previous, 'new' => $startup])
+            ->log();
+
+        return [
+            'object' => 'startup_command',
+            'attributes' => [
+                'startup_command' => $server->startupCommand(),
+                'raw_startup_command' => $server->startup,
+                'custom_startup' => $this->customStartup($server),
+            ],
+        ];
     }
 
     /**
@@ -76,5 +115,28 @@ class StartupController extends ClientApiController
             'startup_command' => $startup,
             'raw_startup_command' => $server->startup,
         ]);
+    }
+
+    /**
+     * Whether the server's users may write their own startup command, the egg's command to go
+     * back to, and the values the panel fills in for its own variables.
+     *
+     * @return array{allowed: bool, default: string, is_default: bool, builtins: list<array{name: string, value: string}>}
+     */
+    private function customStartup(Server $server): array
+    {
+        $server->loadMissing('allocation');
+        $default = (string) ($server->egg->startup ?? '');
+
+        return [
+            'allowed' => ServerOptions::customStartupAllowed($server),
+            'default' => $default,
+            'is_default' => $server->startup === $default,
+            'builtins' => [
+                ['name' => 'SERVER_MEMORY', 'value' => (string) $server->memory],
+                ['name' => 'SERVER_IP', 'value' => (string) ($server->allocation->ip ?? '')],
+                ['name' => 'SERVER_PORT', 'value' => (string) ($server->allocation->port ?? '')],
+            ],
+        ];
     }
 }

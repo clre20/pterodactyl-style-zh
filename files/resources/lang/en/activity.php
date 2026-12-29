@@ -36,6 +36,7 @@ return [
         'api-key' => [
             'create' => 'Created new API key :identifier',
             'delete' => 'Deleted API key :identifier',
+            'scope' => 'Set what API key :identifier may do',
         ],
         'ssh-key' => [
             'create' => 'Added SSH key :fingerprint to account',
@@ -50,6 +51,14 @@ return [
         'reinstall' => 'Reinstalled server',
         'console' => [
             'command' => 'Executed ":command" on the server',
+            'quick-commands' => 'Updated the quick commands (:count in all)',
+        ],
+        'minecraft' => [
+            'addon-install' => 'Installed :file',
+            'addon-enable' => 'Turned on :file',
+            'addon-disable' => 'Turned off :file',
+            'addon-delete' => 'Deleted :files',
+            'core-install' => 'Installed the :core :version core (build :build)',
         ],
         'power' => [
             'start' => 'Started the server',
@@ -73,6 +82,9 @@ return [
             'create' => 'Created new database :name',
             'rotate-password' => 'Password rotated for database :name',
             'delete' => 'Deleted database :name',
+            'query' => 'Ran SQL on database :name',
+            'export' => 'Downloaded database :name',
+            'import' => 'Imported :file into database :name',
         ],
         'file' => [
             'compress_one' => 'Compressed :directory:files.0',
@@ -130,6 +142,10 @@ return [
         'startup' => [
             'edit' => 'Changed the :variable variable from ":old" to ":new"',
             'image' => 'Updated the Docker Image for the server from :old to :new',
+            'command' => 'Changed the startup command',
+            'egg' => 'Switched the core from :old to :new',
+            'custom-allow' => 'Allowed users to write their own startup command',
+            'custom-deny' => 'Stopped allowing users to write their own startup command',
         ],
         'subuser' => [
             'create' => 'Added :email as a subuser',
@@ -138,10 +154,14 @@ return [
         ],
     ],
     'admin' => [
+        'settings' => [
+            'curseforge' => 'Updated the CurseForge integration',
+        ],
         'api-key' => [
             'create' => 'Created application API key :identifier',
             'update' => 'Updated application API key :identifier',
             'delete' => 'Deleted application API key :identifier',
+            'theme-access' => 'Updated the theme feature access of application API key :identifier',
         ],
         'database-host' => [
             'create' => 'Created the :name database host',

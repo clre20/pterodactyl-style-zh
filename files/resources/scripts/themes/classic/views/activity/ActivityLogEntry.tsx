@@ -46,6 +46,40 @@ function wrapProperty(value: TranslationValue): TranslationValue {
 const wrapProperties = (properties: ActivityProperties): TranslationValues =>
     Object.fromEntries(Object.entries(properties).map(([key, value]) => [key, wrapProperty(value)]));
 
+/** pterodactyl-style-zh: which API key did it, by its description and identifier. */
+const apiKeyText = (apiKey: ActivityEntry['apiKey']) =>
+    apiKey
+        ? __('Using API key {{name}} ({{identifier}})', {
+              name: apiKey.memo || __('(no description)'),
+              identifier: apiKey.identifier,
+          })
+        : __('Using an API key that has since been deleted');
+
+/** How the action was taken: through an API key, over SFTP, and from which browser. */
+function EntrySource({ entry }: { entry: ActivityEntry }) {
+    return (
+        <div className={cn(activityIconClass, 'group-hover:text-muted-foreground')}>
+            {entry.api && (
+                <Tooltip placement='top' content={apiKeyText(entry.apiKey)}>
+                    <Terminal />
+                </Tooltip>
+            )}
+            {entry.sftp && (
+                <Tooltip placement='top' content={__('Using SFTP')}>
+                    <FolderOpen />
+                </Tooltip>
+            )}
+            {entry.userAgent !== null && (
+                <Tooltip content={entry.userAgent} placement='top'>
+                    <span>
+                        <Monitor />
+                    </span>
+                </Tooltip>
+            )}
+        </div>
+    );
+}
+
 export default function ActivityLogEntry({ entry }: { entry: ActivityEntry }) {
     const { actor } = entry;
 
@@ -70,25 +104,7 @@ export default function ActivityLogEntry({ entry }: { entry: ActivityEntry }) {
                         >
                             {entry.event}
                         </PanelLink>
-                        <div className={cn(activityIconClass, 'group-hover:text-muted-foreground')}>
-                            {entry.api && (
-                                <Tooltip placement='top' content={__('Using API Key')}>
-                                    <Terminal />
-                                </Tooltip>
-                            )}
-                            {entry.sftp && (
-                                <Tooltip placement='top' content={__('Using SFTP')}>
-                                    <FolderOpen />
-                                </Tooltip>
-                            )}
-                            {entry.userAgent !== null && (
-                                <Tooltip content={entry.userAgent} placement='top'>
-                                    <span>
-                                        <Monitor />
-                                    </span>
-                                </Tooltip>
-                            )}
-                        </div>
+                        <EntrySource entry={entry} />
                     </div>
                     <p className={activityDescriptionClass}>
                         <Translate

@@ -155,6 +155,7 @@ defineView('server.files.editor.actions', { context: 'server', ...files });
 
 defineView('page.server.databases', { ...viewPage('page.server.databases'), ...databases });
 defineView('server.databases', { context: 'server', ...databases });
+defineView('page.server.databases.explorer', { ...viewPage('page.server.databases.explorer'), ...databases });
 
 defineView('page.server.schedules', { ...viewPage('page.server.schedules'), ...schedules });
 defineView('server.schedules', { context: 'server', ...schedules });

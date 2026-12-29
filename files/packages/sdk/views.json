@@ -532,6 +532,20 @@
             "export": "default"
         }
     },
+    "page.server.databases.explorer": {
+        "kind": "page",
+        "context": "server",
+        "slots": [],
+        "fixtures": [
+            "database",
+            "loading",
+            "missing"
+        ],
+        "classic": {
+            "file": "views/server/databases/DatabaseExplorerPage.tsx",
+            "export": "default"
+        }
+    },
     "page.server.files": {
         "kind": "page",
         "context": "server",

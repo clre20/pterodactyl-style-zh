@@ -1,4 +1,4 @@
-import { __, ServerContentBlock } from '@/sdk';
+import { __, CustomStartupCard, ServerContentBlock } from '@/sdk';
 import { Slot, View, type ViewProps } from '@/sdk/theme';
 import PageStatus from '../../shared/PageStatus';
 
@@ -12,6 +12,7 @@ export default function StartupPage({ model, className }: ViewProps<'page.server
                     <View name='server.startup.command' className='min-w-0 lg:flex-1' />
                     <View name='server.startup.image' className='mt-8 lg:mt-0 lg:ml-10 lg:w-1/3 lg:flex-none' />
                 </div>
+                <CustomStartupCard />
                 <View name='server.startup.variables' />
             </ServerContentBlock>
         </PageStatus>

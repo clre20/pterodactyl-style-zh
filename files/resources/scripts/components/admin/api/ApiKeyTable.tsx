@@ -13,6 +13,7 @@ import DataTableColumnHeader from '@/components/elements/table/DataTableColumnHe
 import { actionsColumn, DeleteAction, RowActions } from '@/components/elements/table/RowActions';
 import dayjs from '@/lib/dayjs';
 import { __ } from '@/i18n';
+import { ThemeKeyAccessAction } from '@/components/glass/admin/ThemeKeyAccess';
 
 const grantedCount = (apiKey: AdminApiKey): number =>
     API_KEY_RESOURCES.filter((resource) => permissionValue(apiKey, resource) > 0).length;
@@ -23,6 +24,7 @@ const ApiKeyActionsCell = ({ apiKey }: { apiKey: AdminApiKey }) => {
 
     return (
         <RowActions>
+            <ThemeKeyAccessAction identifier={apiKey.attributes.identifier} />
             <Dialog.ConfirmTrigger
                 title={__('Confirm key deletion')}
                 confirm={__('Delete key')}
@@ -129,5 +131,5 @@ export const apiKeyColumns = [
         sortDescFirst: true,
         meta: { headerClassName: 'hidden w-28 @3xl:table-cell', cellClassName: 'hidden w-28 @3xl:table-cell' },
     },
-    actionsColumn<AdminApiKey>(1, (apiKey) => <ApiKeyActionsCell apiKey={apiKey} />),
+    actionsColumn<AdminApiKey>(2, (apiKey) => <ApiKeyActionsCell apiKey={apiKey} />),
 ] satisfies ColumnDef<AdminApiKey>[];

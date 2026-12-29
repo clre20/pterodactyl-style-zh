@@ -8,6 +8,7 @@ import { ConsoleSelectionAddon } from '@/components/server/console/ConsoleSelect
 import { TerminalScrollStore } from '@/components/server/console/TerminalScrollStore';
 import { TouchScrollAddon } from '@/components/server/console/TouchScrollAddon';
 import { WebLinksAddon } from '@/components/server/console/WebLinksAddon';
+import { consoleView } from '@/components/client-tools/console/consoleView';
 
 // Ghostty reads a slot that resolves to pure black (#000000) as unset.
 const TERMINAL_COLOR_VARS = {
@@ -60,7 +61,7 @@ const buildTerminalStyle = (): Pick<ITerminalOptions, 'fontFamily' | 'fontSize' 
         throw new Error('Terminal font tokens could not be resolved.');
     }
 
-    return { fontFamily, fontSize, theme };
+    return { fontFamily, fontSize: Math.round(fontSize * consoleView.scale() * 10) / 10, theme };
 };
 
 const terminalProps: ITerminalOptions = {
@@ -432,6 +433,34 @@ export const useTerminal = () => {
     const [terminalError, setTerminalError] = useState<Error | null>(null);
     const [revision, setRevision] = useState(0);
     const appliedStyle = useRef<string | null>(null);
+    const fitAddon = useRef<GhosttyWeb.FitAddon | null>(null);
+
+    // The text size changes in place, keeping the output already on screen; the columns are fitted again.
+    useEffect(
+        () =>
+            consoleView.subscribe(() => {
+                const term = terminal.current;
+
+                if (!term || appliedStyle.current === null) {
+                    return;
+                }
+
+                try {
+                    const { fontSize } = buildTerminalStyle();
+
+                    if (fontSize !== undefined && term.options.fontSize !== fontSize) {
+                        term.options.fontSize = fontSize;
+                        appliedStyle.current = JSON.stringify(buildTerminalStyle());
+                    }
+                } catch {
+                    // The tokens could not be read; keep the current size.
+                }
+
+                // A new text size, or filling the window, changes how many columns fit.
+                afterNextLayout(() => fitAddon.current?.fit());
+            }),
+        []
+    );
 
     // Ghostty fixes the palette when a terminal is created, so a theme change rebuilds it.
     useEffect(
@@ -470,6 +499,7 @@ export const useTerminal = () => {
 
                 scroll.attach(term);
                 terminal.current = term;
+                fitAddon.current = fit;
                 appliedStyle.current = JSON.stringify(style);
                 mountedTerminal = term;
                 setTerminalReady(true);
@@ -497,6 +527,7 @@ export const useTerminal = () => {
             // Also disposes the terminal's addons.
             mountedTerminal?.dispose();
             terminal.current = null;
+            fitAddon.current = null;
             appliedStyle.current = null;
             setTerminalReady(false);
         };

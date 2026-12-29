@@ -8,6 +8,7 @@ import {
     type ServerStartupVariable,
 } from '@/api/server/startup/queries';
 import type { StartupFormSlotData } from '@/extensions/registry';
+import { eggText } from '@/lib/eggText';
 import { usePermissions } from '@/plugins/usePermissions';
 import { createTestServer } from '../fixtures';
 import { pageStatus, pageStatusFixtures, type PageStatusModel } from '../pageStatus';
@@ -88,8 +89,9 @@ function variableControl(rules: string): StartupVariableControl {
 
 const startupVariable = ({ attributes }: ServerStartupVariable): StartupVariable => ({
     key: attributes.env_variable,
-    name: attributes.name,
-    description: attributes.description,
+    // The eggs the panel ships come with translations of their own text.
+    name: eggText(attributes.name),
+    description: eggText(attributes.description),
     value: attributes.server_value ?? attributes.default_value,
     defaultValue: attributes.default_value,
     editable: attributes.is_editable,

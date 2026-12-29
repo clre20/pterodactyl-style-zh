@@ -10,6 +10,13 @@ import Button from '@/components/elements/Button';
 import { NewButton } from '@/components/elements/NewButton';
 import CopyOnClick from '@/components/elements/CopyOnClick';
 import { __ } from '@/i18n';
+import {
+    noThemeAccess,
+    saveThemeKeyAccess,
+    ThemeKeyAccessFields,
+    type ThemeKeyAccess,
+} from '@/components/glass/admin/ThemeKeyAccess';
+import { notifyHttpError } from '@/plugins/notifications';
 
 // AdminAcl bitmask values (Read = 1, Write = 2).
 const PERMISSION_NONE = 0;
@@ -60,12 +67,25 @@ type CreateApiKeyDialogProps = {
 
 function CreateApiKeyDialog({ open, onClose, onCreatedSecret }: CreateApiKeyDialogProps) {
     const createApiKey = useCreateAdminApiKey();
+    const [themeAccess, setThemeAccess] = useState<ThemeKeyAccess>(noThemeAccess);
 
     const form = useAppForm({
         defaultValues: { memo: '', permissions: initialPermissions },
         onSubmit: async ({ value }) => {
             try {
                 const apiKey = await createApiKey.mutateAsync(createAdminApiKeyInput(value));
+
+                // pterodactyl-style-zh: the theme's resources are kept apart from the core r_* columns.
+                if (Object.values(themeAccess).some((level) => level > 0)) {
+                    try {
+                        await saveThemeKeyAccess(apiKey.attributes.identifier, themeAccess);
+                    } catch (error) {
+                        notifyHttpError(
+                            error,
+                            __('The key was created, but its access to the theme features was not saved')
+                        );
+                    }
+                }
 
                 onClose();
                 onCreatedSecret(apiKey.meta?.secret_token ?? '');
@@ -126,6 +146,12 @@ function CreateApiKeyDialog({ open, onClose, onCreatedSecret }: CreateApiKeyDial
                                 </div>
                             </div>
                         ))}
+                    </div>
+                </div>
+                <div className='mt-6'>
+                    <Label>{__('Theme features')}</Label>
+                    <div className='mt-2'>
+                        <ThemeKeyAccessFields value={themeAccess} onChange={setThemeAccess} />
                     </div>
                 </div>
                 <div className='flex flex-wrap justify-end mt-6'>

@@ -80,6 +80,9 @@ Route::prefix('/account')->middleware(AccountSubject::class)->group(function ():
     Route::get('/api-keys', [ApiKeyController::class, 'index']);
     Route::post('/api-keys', [ApiKeyController::class, 'store']);
     Route::delete('/api-keys/{identifier}', [ApiKeyController::class, 'delete']);
+    // pterodactyl-style-zh: limiting a key to some servers and permissions.
+    Route::get('/api-keys/scopes', [Client\ApiKeyScopeController::class, 'index']);
+    Route::put('/api-keys/{identifier}/scopes', [Client\ApiKeyScopeController::class, 'update']);
 
     Route::prefix('/ssh-keys')->group(function (): void {
         Route::get('/', [SSHKeyController::class, 'index']);
@@ -102,6 +105,8 @@ Route::group([
         ServerSubject::class,
         AuthenticateServerAccess::class,
         ResourceBelongsToServer::class,
+        // pterodactyl-style-zh: an API key limited to some servers cannot reach the others.
+        Pterodactyl\Http\Middleware\Api\Client\Server\EnforceApiKeyScope::class,
     ],
 ], function (): void {
     Route::get('/', [ServerController::class, 'index'])->name('api:client:server.view');
@@ -115,6 +120,8 @@ Route::group([
     Route::get('/activity/filters', Client\Servers\ActivityLogFilterController::class)->name('api:client:server.activity.filters');
 
     Route::post('/command', [CommandController::class, 'index']);
+    Route::get('/quick-commands', [Client\Servers\QuickCommandController::class, 'index']);
+    Route::put('/quick-commands', [Client\Servers\QuickCommandController::class, 'update'])->middleware('throttle:30,1');
     Route::post('/power', [PowerController::class, 'index']);
 
     Route::group(['prefix' => '/databases'], function (): void {
@@ -123,6 +130,13 @@ Route::group([
             ->post('/', [DatabaseController::class, 'store']);
         Route::post('/{database}/rotate-password', [DatabaseController::class, 'rotatePassword']);
         Route::delete('/{database}', [DatabaseController::class, 'delete']);
+
+        // pterodactyl-style-zh: the database's contents.
+        Route::get('/{database}/explorer/tables', [Client\Servers\DatabaseExplorerController::class, 'tables']);
+        Route::get('/{database}/explorer/tables/{table}', [Client\Servers\DatabaseExplorerController::class, 'table'])->where('table', '[^/]{1,64}');
+        Route::post('/{database}/explorer/query', [Client\Servers\DatabaseExplorerController::class, 'query'])->middleware('throttle:60,1');
+        Route::get('/{database}/explorer/export', [Client\Servers\DatabaseExplorerController::class, 'export'])->middleware('throttle:10,1');
+        Route::post('/{database}/explorer/import', [Client\Servers\DatabaseExplorerController::class, 'import'])->middleware('throttle:10,1');
     });
 
     Route::group(['prefix' => '/files'], function (): void {
@@ -191,6 +205,7 @@ Route::group([
     Route::group(['prefix' => '/startup'], function (): void {
         Route::get('/', [StartupController::class, 'index']);
         Route::put('/variable', [StartupController::class, 'update']);
+        Route::put('/command', [StartupController::class, 'command']);
     });
 
     Route::group(['prefix' => '/minecraft'], function (): void {
@@ -201,11 +216,33 @@ Route::group([
         Route::post('/whitelist', [MinecraftController::class, 'whitelist']);
         Route::get('/properties', [MinecraftController::class, 'properties']);
         Route::put('/properties', [MinecraftController::class, 'updateProperties']);
+
+        Route::get('/addons', [Client\Servers\MinecraftToolsController::class, 'addons']);
+        Route::post('/addons/toggle', [Client\Servers\MinecraftToolsController::class, 'toggle']);
+        Route::post('/addons/delete', [Client\Servers\MinecraftToolsController::class, 'delete']);
+        Route::post('/addons/install', [Client\Servers\MinecraftToolsController::class, 'install'])->middleware('throttle:30,1');
+        Route::get('/modrinth/search', [Client\Servers\MinecraftToolsController::class, 'search'])->middleware('throttle:60,1');
+        Route::get('/modrinth/projects/{project}/versions', [Client\Servers\MinecraftToolsController::class, 'projectVersions'])->middleware('throttle:60,1');
+        Route::get('/versions', [Client\Servers\MinecraftToolsController::class, 'versions']);
+        Route::get('/sources', [Client\Servers\MinecraftToolsController::class, 'sources']);
+        Route::get('/icon', [Client\Servers\MinecraftToolsController::class, 'icon']);
+        Route::get('/curseforge/search', [Client\Servers\MinecraftToolsController::class, 'curseforgeSearch'])->middleware('throttle:60,1');
+        Route::get('/curseforge/projects/{project}/files', [Client\Servers\MinecraftToolsController::class, 'curseforgeFiles'])->middleware('throttle:60,1');
+        Route::get('/cores', [Client\Servers\CoreInstallerController::class, 'types']);
+        Route::get('/cores/install', [Client\Servers\CoreInstallerController::class, 'progress']);
+        Route::post('/cores/install', [Client\Servers\CoreInstallerController::class, 'install'])->middleware('throttle:10,1');
+        Route::get('/cores/{type}', [Client\Servers\CoreInstallerController::class, 'versions'])->where('type', '[A-Z0-9_]{2,32}');
+        Route::get('/cores/{type}/{version}', [Client\Servers\CoreInstallerController::class, 'builds'])->where('type', '[A-Z0-9_]{2,32}')->where('version', '[\w.+\-]{1,48}');
+        Route::get('/logs', [Client\Servers\MinecraftToolsController::class, 'logs']);
+        Route::get('/logs/read', [Client\Servers\MinecraftToolsController::class, 'log']);
     });
 
     Route::group(['prefix' => '/settings'], function (): void {
         Route::post('/rename', [SettingsController::class, 'rename']);
         Route::post('/reinstall', [SettingsController::class, 'reinstall']);
         Route::put('/docker-image', [SettingsController::class, 'dockerImage']);
+        // pterodactyl-style-zh: move to another egg that shares a tag with this one.
+        Route::get('/eggs', [Client\Servers\EggSwitchController::class, 'index']);
+        Route::put('/egg', [Client\Servers\EggSwitchController::class, 'update'])->middleware('throttle:5,1');
     });
 });

@@ -299,6 +299,18 @@ const serverChildren = [
     }),
     createRoute({
         getParentRoute: () => serverRoute,
+        path: 'databases/$databaseId',
+        beforeLoad: requireServerPermission('database.view_password'),
+        loader: async ({ context }) => {
+            await context.queryClient.ensureQueryData({
+                ...serverDatabasesQueryOptions(context.serverUuid),
+                revalidateIfStale: true,
+            });
+        },
+        component: pageRoute('page.server.databases.explorer', 'database.view_password'),
+    }),
+    createRoute({
+        getParentRoute: () => serverRoute,
         path: 'schedules',
         staticData: { nav: { label: __('Schedules'), permission: 'schedule.*', icon: 'calendar-clock' } },
         beforeLoad: requireServerPermission('schedule.*'),

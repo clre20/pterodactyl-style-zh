@@ -1515,6 +1515,7 @@ the view's layers; a page's **engine slots** are rendered around it by the engin
 | `page.server.backups` | server | `PageStatusModel` |  |  | `server.backups.before` `server.backups.after` | default, loading, error |
 | `page.server.console` | server | `ServerConsoleModel` | `active: boolean` | `server.console.before` `server.console.after` |  | default, installing, maintenance |
 | `page.server.databases` | server | `PageStatusModel` |  |  | `server.databases.before` `server.databases.after` | default, loading, error |
+| `page.server.databases.explorer` | server | `DatabaseExplorerPageModel` |  |  |  | database, loading, missing |
 | `page.server.files` | server | `PageStatusModel` |  | `server.files.before` `server.files.after` |  | default, loading, error |
 | `page.server.files.editor` | server | `FileEditorPageModel` |  |  | `server.files.editor.before` `server.files.editor.after` | file, new, loading, error |
 | `page.server.minecraft` | server | `MinecraftPageModel` |  |  |  | running, stopped, unreachable, readOnly, noProperties, loading, notMinecraft |
